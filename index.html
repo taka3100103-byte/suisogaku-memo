@@ -3,45 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>演奏覚書アーカイブ | 吹奏楽部 練習メモ共有</title>
-
-  <!-- Google Fonts: Shippori Mincho (見出し) & Noto Sans JP (本文) -->
+  <title>演奏覚書アーカイブ — 小節別練習ガイド</title>
+  <!-- Google Fonts: 見出し用セリフ体・本文用ゴシック体 -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700&display=swap" rel="stylesheet">
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx) CDN：ブラウザ上でExcelファイルを直接パース＆書き出し -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            paper: '#faf7f2',
-            paperDark: '#f2ece1',
-            navy: '#1b263b',
-            navyLight: '#283855',
-            brass: '#d4af37',
-            brassLight: '#ecd382',
-            brassDark: '#a68523',
-            burgundy: '#8c2f39',
-            ink: '#2b2623',
-            inkMuted: '#635b54'
+            paper: '#FAF7F0',       // 楽譜用紙の温かみあるクリーム色
+            paperDark: '#F0EAE0',   // 落ち着いたサブ背景
+            navy: '#14213D',        // コンサートホールの深いネイビー
+            navyLight: '#1E3159',   // ホバー・サブネイビー
+            brass: '#C59B27',       // 管楽器の真鍮ゴールド
+            brassLight: '#E6C25A',  // ハイライト用ゴールド
+            brassDark: '#9A7414',   // コントラスト用ダークゴールド
+            burgundy: '#8C2F39',    // 譜面強調・強弱記号アクセント
+            ink: '#1F2421',         // 本文インク色
+            inkMuted: '#5C6470'     // 補足テキスト色
           },
           fontFamily: {
-            serif: ['"Shippori Mincho"', 'serif'],
-            sans: ['"Noto Sans JP"', 'sans-serif']
+            sans: ['"Noto Sans JP"', 'sans-serif'],
+            serif: ['"Noto Serif JP"', 'serif']
           }
         }
       }
     };
   </script>
-
-  <!-- SheetJS (xlsx) CDN for parsing Excel files directly in browser -->
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-
   <style>
-    /* 横スクロールタブのスクロールバーをすっきり隠す */
+    /* 横スクロールバー非表示（曲タブ・小節クイックジャンプのモバイル操作性向上） */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -49,59 +45,64 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    /* スムーズスクロール＆固定ヘッダー分のスクロール余白確保 */
     html {
       scroll-behavior: smooth;
     }
+    .measure-card-target {
+      scroll-margin-top: 195px;
+    }
   </style>
 </head>
-<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col selection:bg-brass/30 selection:text-navy">
+<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col selection:bg-brassLight/60 selection:text-navy">
 
-  <!-- ヘッダー（コンサートホール＆五線譜モチーフ） -->
-  <header class="relative bg-navy text-paper overflow-hidden shadow-lg border-b-4 border-brass">
-    <!-- 背景の五線譜・ト音記号・音符の装飾SVG -->
-    <div class="absolute inset-0 pointer-events-none opacity-15" aria-hidden="true">
-      <svg class="w-full h-full" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-        <!-- 五線譜 -->
-        <g stroke="#d4af37" stroke-width="1.2" fill="none">
-          <path d="M-20 65 Q 300 45, 600 65 T 1220 65" />
-          <path d="M-20 80 Q 300 60, 600 80 T 1220 80" />
-          <path d="M-20 95 Q 300 75, 600 95 T 1220 95" />
-          <path d="M-20 110 Q 300 90, 600 110 T 1220 110" />
-          <path d="M-20 125 Q 300 105, 600 125 T 1220 125" />
-        </g>
-        <!-- ト音記号・音符シルエット -->
-        <text x="35" y="138" font-size="115" fill="#d4af37" font-family="serif" opacity="0.85">𝄞</text>
-        <text x="230" y="92" font-size="44" fill="#ecd382" font-family="serif" opacity="0.7">♪</text>
-        <text x="460" y="122" font-size="52" fill="#d4af37" font-family="serif" opacity="0.6">♫</text>
-        <text x="740" y="88" font-size="40" fill="#ecd382" font-family="serif" opacity="0.65">♩</text>
-        <text x="960" y="116" font-size="56" fill="#d4af37" font-family="serif" opacity="0.7">♫</text>
-        <text x="1110" y="95" font-size="46" fill="#ecd382" font-family="serif" opacity="0.6">♪</text>
+  <!-- ヘッダー（五線譜ライン・ト音記号透かし装飾付き） -->
+  <header class="relative overflow-hidden bg-navy text-white border-b-4 border-brass shadow-md">
+    <!-- 背景の五線譜パターン -->
+    <div class="absolute inset-0 opacity-15 pointer-events-none" aria-hidden="true">
+      <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="staffLines" width="100" height="64" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="12" x2="100" y2="12" stroke="#E6C25A" stroke-width="1"/>
+            <line x1="0" y1="20" x2="100" y2="20" stroke="#E6C25A" stroke-width="1"/>
+            <line x1="0" y1="28" x2="100" y2="28" stroke="#E6C25A" stroke-width="1"/>
+            <line x1="0" y1="36" x2="100" y2="36" stroke="#E6C25A" stroke-width="1"/>
+            <line x1="0" y1="44" x2="100" y2="44" stroke="#E6C25A" stroke-width="1"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#staffLines)"/>
       </svg>
     </div>
 
-    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+    <!-- 右側のト音記号＆音符の透かし -->
+    <div class="absolute -right-2 -bottom-5 text-brass/15 select-none pointer-events-none font-serif text-[130px] leading-none" aria-hidden="true">
+      𝄞
+    </div>
+
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <div class="inline-flex items-center gap-2 text-brassLight text-xs sm:text-sm tracking-widest uppercase mb-1.5 font-serif">
-            <span>𝄞</span>
-            <span>Wind Ensemble Practice Notes</span>
-            <span>♪</span>
+          <div class="inline-flex items-center gap-2 text-brassLight text-xs font-bold tracking-widest uppercase mb-1">
+            <span aria-hidden="true">♩</span>
+            <span>WIND ENSEMBLE MEASURE ARCHIVE</span>
+            <span aria-hidden="true">♫</span>
           </div>
-          <h1 class="font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-wide text-white flex items-center gap-2.5">
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold tracking-wide text-white flex items-center gap-2.5">
             <span>演奏覚書アーカイブ</span>
+            <span class="text-xs sm:text-sm font-sans font-bold px-2.5 py-0.5 rounded-full bg-brass text-navy tracking-normal">小節別</span>
           </h1>
-          <p class="text-paper/80 text-xs sm:text-sm mt-1.5 leading-relaxed">
-            合奏の気づき・表現・リズムの要点をいつでも手元で確認
+          <p class="text-xs sm:text-sm text-paper/80 mt-1">
+            合奏・パート練習の指示を小節・練習番号順に整理した共有ノート
           </p>
         </div>
 
-        <!-- ヘッダーアクション：手元Excelテスト読込 -->
-        <div class="flex items-center gap-2 self-start sm:self-end">
+        <!-- ヘッダーアクション：Excelテスト読込 ＆ 管理者モード -->
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-end">
           <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" aria-label="Excelファイルを選択">
           <button
             id="uploadExcelBtn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navyLight/90 hover:bg-brass/20 border border-brass/50 text-brassLight text-xs sm:text-sm font-medium transition active:scale-95 shadow-sm"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navyLight/90 hover:bg-brass/20 border border-brass/40 text-brassLight text-xs font-medium transition active:scale-95 shadow-sm"
             title="手元のExcelファイルを選択して表示をプレビューします"
           >
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -109,10 +110,108 @@
             </svg>
             <span>Excelテスト読込</span>
           </button>
+
+          <!-- 管理者モード切替ボタン（通常時） -->
+          <button
+            id="openAdminModalBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navyLight/70 hover:bg-burgundy/40 border border-paper/25 text-paper/85 hover:text-white text-xs font-medium transition active:scale-95 shadow-sm"
+            title="管理者パスワードを入力して編集モードへ切り替えます"
+          >
+            <svg class="w-3.5 h-3.5 text-brassLight shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>管理者モード</span>
+          </button>
+
+          <!-- 管理者モード中バッジ＆終了ボタン（認証後表示） -->
+          <div id="adminHeaderActiveGroup" class="hidden items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-burgundy text-white border border-brassLight/70 text-xs font-bold shadow-md">
+              <span>🔓 管理者モード中</span>
+            </span>
+            <button
+              id="exitAdminBtn"
+              type="button"
+              class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-paper text-navy hover:bg-paperDark text-xs font-bold transition active:scale-95 shadow-sm"
+            >
+              <span>ログアウト</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </header>
+
+  <!-- 管理者コントロールバー（管理者モードON時のみ展開） -->
+  <section id="adminControlBar" class="hidden bg-gradient-to-r from-[#2c1518] via-burgundy to-[#2c1518] text-white border-b-2 border-brass shadow-lg">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 space-y-3.5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-brass text-navy text-[11px] font-bold tracking-wider">ADMIN STUDIO</span>
+            <h2 class="font-serif font-bold text-base sm:text-lg text-white">小節別 演奏覚書 編集パネル</h2>
+          </div>
+          <p class="text-xs text-paper/85 mt-1 leading-relaxed">
+            ① 各小節カードの「編集」「非表示」で調整 → ② <strong>「最新Excelをダウンロード」</strong>で上書き保存 → ③ GitHub DesktopでPushすると全員のスマホへ反映されます。
+          </p>
+        </div>
+
+        <!-- 主要アクションボタン -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            id="addNewNoteBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy hover:bg-navyLight text-brassLight border border-brass/60 text-xs sm:text-sm font-bold transition active:scale-95 shadow"
+          >
+            <span>＋ 新規小節メモ追加</span>
+          </button>
+
+          <button
+            id="exportExcelBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brass hover:bg-brassLight text-navy text-xs sm:text-sm font-bold transition active:scale-95 shadow-md"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>最新Excelをダウンロード</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- サブツールバー：非表示メモ表示切替・パスワード変更・下書きリセット -->
+      <div class="pt-2.5 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-black/25 px-3 py-1.5 rounded-lg border border-white/15 hover:border-brass/50 transition">
+            <input type="checkbox" id="showHiddenToggle" class="accent-brass w-4 h-4 rounded" checked>
+            <span>非表示中のメモも表示（<span id="hiddenCountText" class="font-bold text-brassLight">0</span>件）</span>
+          </label>
+
+          <span id="unsavedDraftBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-300/40 text-amber-200 font-medium">
+            ● ブラウザに編集下書き保存中
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            id="openChangePassModalBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-paper/90 transition"
+          >
+            🔑 パスワード変更
+          </button>
+          <button
+            id="resetDraftBtn"
+            type="button"
+            class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-red-950/70 text-paper/90 hover:text-red-200 transition"
+            title="ブラウザ上の編集下書きを破棄し、元のExcelデータに戻します"
+          >
+            ↺ Excelから再読込してリセット
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- ステータスバー（データソース状態・件数表示） -->
   <div class="bg-paperDark/90 border-b border-brass/25 text-xs text-inkMuted">
@@ -129,15 +228,36 @@
 
   <!-- 操作コントロールエリア（スクロール時に上部固定） -->
   <section class="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b border-brass/20 shadow-sm">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 space-y-2.5">
 
-      <!-- 曲別ピル型タブ（動的生成・スマホ横スクロール対応） -->
+      <!-- 1段目：曲別ピル型タブ（動的生成・スマホ横スクロール対応） -->
       <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="songTabsContainer" role="tablist" aria-label="曲名フィルター">
         <!-- JSで動的生成 -->
       </div>
 
-      <!-- 検索バー ＆ 各種トグル -->
-      <div class="flex flex-col sm:flex-row gap-2.5">
+      <!-- 2段目：小節・練習番号クイックジャンプバー -->
+      <div id="measureJumpWrapper" class="bg-paperDark/85 rounded-xl border border-brass/25 px-2.5 py-2">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-navy">
+            <span class="text-brassDark">📍</span>
+            <span>小節・練習番号ジャンプ</span>
+            <span id="jumpSongHint" class="text-inkMuted font-normal"></span>
+          </div>
+          <button
+            id="toggleJumpExpandBtn"
+            type="button"
+            class="text-[11px] font-bold text-brassDark hover:text-navy px-2 py-0.5 rounded bg-white/80 border border-brass/25 transition"
+          >
+            一覧展開 ▾
+          </button>
+        </div>
+        <div id="measureJumpContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <!-- JSで小節チップを動的生成 -->
+        </div>
+      </div>
+
+      <!-- 3段目：検索バー ＆ 各種トグル -->
+      <div class="flex flex-col sm:flex-row gap-2">
         <!-- リアルタイム検索入力 -->
         <div class="relative flex-1">
           <span class="absolute inset-y-0 left-3.5 flex items-center text-inkMuted pointer-events-none">
@@ -148,8 +268,8 @@
           <input
             type="search"
             id="searchInput"
-            placeholder="キーワード検索（例：アウフタクト、3連符、[C]、ff）"
-            class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-brass/35 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm text-ink placeholder:text-inkMuted/70 transition"
+            placeholder="小節・練習番号・キーワード検索（例：186小節、[C]、アウフタクト、ff）"
+            class="w-full pl-10 pr-10 py-2 rounded-xl bg-white border border-brass/35 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm text-ink placeholder:text-inkMuted/70 transition"
             aria-label="覚書を検索"
           >
           <button
@@ -171,13 +291,13 @@
           <button
             id="sortToggleBtn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
             title="並び順を切り替え"
           >
             <svg class="w-4 h-4 text-brassDark shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
             </svg>
-            <span id="sortLabel">時系列順</span>
+            <span id="sortLabel">小節順（楽譜順）</span>
           </button>
 
           <!-- ★お気に入りのみフィルター -->
@@ -185,7 +305,7 @@
             id="favFilterBtn"
             type="button"
             aria-pressed="false"
-            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
             title="お気に入り（ピン留め）のみ表示"
           >
             <span id="favFilterStar" class="text-base leading-none text-brass">☆</span>
@@ -197,7 +317,7 @@
           <button
             id="fontSizeToggleBtn"
             type="button"
-            class="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
             title="文字サイズを切り替え（譜面台閲覧用）"
           >
             <span class="text-brassDark font-serif font-bold">Aa</span>
@@ -219,7 +339,7 @@
     <!-- 検索・フィルター0件時の空状態 -->
     <div id="emptyState" class="hidden text-center py-16 px-4 bg-white/70 rounded-2xl border border-dashed border-brass/40">
       <div class="text-4xl text-brass mb-3 font-serif">𝄞</div>
-      <p class="font-serif text-lg font-bold text-navy mb-1">該当する演奏覚書が見つかりませんでした</p>
+      <p class="font-serif text-lg font-bold text-navy mb-1">該当する小節メモが見つかりませんでした</p>
       <p class="text-sm text-inkMuted mb-5">検索キーワードや曲・お気に入りフィルターを変更してお試しください。</p>
       <button
         id="resetFiltersBtn"
@@ -236,7 +356,7 @@
     <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
       <div class="flex items-center gap-2 font-serif tracking-wide">
         <span class="text-brass text-base">♫</span>
-        <span>吹奏楽部 演奏覚書アーカイブ</span>
+        <span>吹奏楽部 演奏覚書アーカイブ（小節別練習ガイド）</span>
       </div>
       <div class="text-paper/60 text-center sm:text-right">
         Excel（<code class="text-brassLight">演奏覚書_曲別時系列まとめ.xlsx</code>）を更新してGitHubへ上げると自動で反映されます
@@ -267,57 +387,288 @@
     <span id="toastMessage"></span>
   </div>
 
+  <!-- =========================================================================
+       モーダル1：管理者パスワード認証モーダル
+       ========================================================================= -->
+  <div id="adminAuthModal" class="hidden fixed inset-0 z-50 bg-navy/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="adminAuthTitle">
+    <div class="bg-paper w-full max-w-md rounded-2xl border-2 border-brass shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-4 flex items-center justify-between border-b border-brass/50">
+        <div class="flex items-center gap-2">
+          <span class="text-brass text-lg">🔐</span>
+          <h3 id="adminAuthTitle" class="font-serif font-bold text-base sm:text-lg">管理者モード 認証</h3>
+        </div>
+        <button type="button" data-close-modal="adminAuthModal" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-paper/80 hover:text-white transition" aria-label="閉じる">✕</button>
+      </div>
+
+      <form id="adminAuthForm" class="p-5 space-y-4">
+        <p class="text-xs sm:text-sm text-ink leading-relaxed">
+          演奏覚書の編集・非表示設定・最新Excelの書き出しを行うには、管理者パスワードを入力してください。
+        </p>
+
+        <div>
+          <label for="adminPasswordInput" class="block text-xs font-bold text-navy mb-1.5">管理者パスワード</label>
+          <input
+            type="password"
+            id="adminPasswordInput"
+            autocomplete="current-password"
+            placeholder="パスワードを入力..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brass/40 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm"
+            required
+          >
+          <p id="adminAuthError" class="hidden text-xs text-burgundy font-bold mt-1.5">※ パスワードが正しくありません。</p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-paperDark border border-brass/25 text-[11px] text-inkMuted leading-relaxed">
+          初期パスワード: <code class="px-1.5 py-0.5 rounded bg-white text-navy font-bold">brass2026</code><br>
+          （HTML内の <code class="text-navy">ADMIN_PASS</code> または管理者画面から変更できます）
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-close-modal="adminAuthModal" class="px-4 py-2 rounded-xl bg-paperDark hover:bg-brass/20 text-ink text-xs sm:text-sm font-medium transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-navyLight text-brassLight border border-brass/50 text-xs sm:text-sm font-bold transition shadow">
+            ログイン
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       モーダル2：メモ編集・新規追加モーダル
+       ========================================================================= -->
+  <div id="noteEditorModal" class="hidden fixed inset-0 z-50 bg-navy/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="noteEditorTitle">
+    <div class="bg-paper w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl border-2 border-brass shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between border-b border-brass/50 shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-brass text-lg">✎</span>
+          <h3 id="noteEditorTitle" class="font-serif font-bold text-base sm:text-lg">小節メモの編集</h3>
+        </div>
+        <button type="button" data-close-modal="noteEditorModal" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-paper/80 hover:text-white transition" aria-label="閉じる">✕</button>
+      </div>
+
+      <form id="noteEditorForm" class="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+        <input type="hidden" id="editRecordId">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="editSongInput" class="block text-xs font-bold text-navy mb-1">曲名 <span class="text-burgundy">*</span></label>
+            <input
+              type="text"
+              id="editSongInput"
+              list="existingSongsDatalist"
+              placeholder="例：アルメニアン・ダンス（パートI）"
+              class="w-full px-3.5 py-2 rounded-xl bg-white border border-brass/40 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm"
+              required
+            >
+            <datalist id="existingSongsDatalist"></datalist>
+          </div>
+
+          <div>
+            <label for="editMeasureInput" class="block text-xs font-bold text-navy mb-1">小節・練習番号 <span class="text-burgundy">*</span></label>
+            <input
+              type="text"
+              id="editMeasureInput"
+              placeholder="例：186小節〜 または [A]"
+              class="w-full px-3.5 py-2 rounded-xl bg-white border border-brass/40 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm"
+              required
+            >
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="editContentInput" class="block text-xs font-bold text-navy">内容（個人的な一文の削除・書き換えも自由に行えます） <span class="text-burgundy">*</span></label>
+            <button
+              type="button"
+              id="insertBulletBtn"
+              class="px-2 py-0.5 rounded bg-paperDark hover:bg-brass/25 text-navy text-[11px] font-bold border border-brass/30 transition"
+            >
+              ＋ 行頭に「・」を挿入
+            </button>
+          </div>
+          <textarea
+            id="editContentInput"
+            rows="10"
+            placeholder="【アラガツ山】&#10;・186小節〜：TpからTbへの主題の追いかけっこ。テヌートには息を入れる。（9/21 4339.jpg）"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-brass/40 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm leading-relaxed font-sans"
+            required
+          ></textarea>
+          <p class="text-[11px] text-inkMuted mt-1">
+            ※ 1行目を <code class="bg-white px-1 rounded text-navy">【見出し】</code> にするとセクション見出しとして強調表示されます。
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-brass/20">
+          <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-ink">
+            <input type="checkbox" id="editHiddenCheckbox" class="accent-burgundy w-4 h-4 rounded">
+            <span>このメモを「非表示（部員画面から除外）」にする</span>
+          </label>
+
+          <div class="flex items-center gap-2">
+            <button type="button" data-close-modal="noteEditorModal" class="px-4 py-2 rounded-xl bg-paperDark hover:bg-brass/20 text-ink text-xs sm:text-sm font-medium transition">
+              キャンセル
+            </button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-navyLight text-brassLight border border-brass/50 text-xs sm:text-sm font-bold transition shadow">
+              変更を保存
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       モーダル3：確認ダイアログ（confirm() の代替）
+       ========================================================================= -->
+  <div id="confirmDialogModal" class="hidden fixed inset-0 z-50 bg-navy/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="confirmDialogTitle">
+    <div class="bg-paper w-full max-w-md rounded-2xl border-2 border-brass shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between border-b border-brass/50">
+        <h3 id="confirmDialogTitle" class="font-serif font-bold text-base">確認</h3>
+        <button type="button" data-close-modal="confirmDialogModal" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-paper/80 hover:text-white transition" aria-label="閉じる">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="confirmDialogMessage" class="text-sm text-ink leading-relaxed"></p>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="confirmDialogModal" class="px-4 py-2 rounded-xl bg-paperDark hover:bg-brass/20 text-ink text-xs sm:text-sm font-medium transition">
+            キャンセル
+          </button>
+          <button type="button" id="confirmDialogOkBtn" class="px-5 py-2 rounded-xl bg-burgundy hover:bg-burgundy/90 text-white text-xs sm:text-sm font-bold transition shadow">
+            実行する
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       モーダル4：管理者パスワード変更モーダル
+       ========================================================================= -->
+  <div id="changePassModal" class="hidden fixed inset-0 z-50 bg-navy/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="changePassTitle">
+    <div class="bg-paper w-full max-w-md rounded-2xl border-2 border-brass shadow-2xl overflow-hidden">
+      <div class="bg-navy text-white px-5 py-3.5 flex items-center justify-between border-b border-brass/50">
+        <h3 id="changePassTitle" class="font-serif font-bold text-base">🔑 管理者パスワードの変更</h3>
+        <button type="button" data-close-modal="changePassModal" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-paper/80 hover:text-white transition" aria-label="閉じる">✕</button>
+      </div>
+      <form id="changePassForm" class="p-5 space-y-4">
+        <div>
+          <label for="newAdminPassInput" class="block text-xs font-bold text-navy mb-1">新しいパスワード（4文字以上）</label>
+          <input
+            type="text"
+            id="newAdminPassInput"
+            minlength="4"
+            placeholder="新しいパスワードを入力"
+            class="w-full px-3.5 py-2 rounded-xl bg-white border border-brass/40 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm"
+            required
+          >
+        </div>
+        <p class="text-[11px] text-inkMuted leading-relaxed">
+          ※ この端末のブラウザに新しいパスワードが保存されます。全端末で共通のパスワードにしたい場合は、HTML内の <code class="text-navy font-bold">ADMIN_PASS</code> も同じ値に書き換えてください。
+        </p>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" data-close-modal="changePassModal" class="px-4 py-2 rounded-xl bg-paperDark hover:bg-brass/20 text-ink text-xs sm:text-sm font-medium transition">
+            キャンセル
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-navy hover:bg-navyLight text-brassLight border border-brass/50 text-xs sm:text-sm font-bold transition shadow">
+            パスワードを更新
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- アプリケーションロジック -->
   <script>
     /**
      * =========================================================================
-     * 1. 内蔵フォールバックデータ（全42件）
+     * 1. 内蔵フォールバックデータ（小節別・全112件）
      *    Excelのfetchに失敗した場合（ローカルプレビュー等）に自動表示されます。
      * =========================================================================
      */
     const FALLBACK_DATA = [
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "9/17 (4336.jpg)", "内容": "【楽曲背景・構成】\n・作曲：アルフレッド・リード（1921〜2005.9.17）。アルメニアの民謡を基にした作品。\n・〜小節：『あんずの木』（アルメニア人にとって大切な木）\n・〜小節：『ヤズウズラのうた』（アルメニアによくいる鳥）\n・〜小節：『おーい、僕のナザン』（変拍子曲）\n・〜小節：『アラガツ山』（アルメニアを象徴する山）\n・〜小節：『行け行け』（ロシアに負けるな等の意）"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "9/21 (4339.jpg)", "内容": "【基礎・アルメニアン合奏】\n・小節目：音が足りない（一番下だからものすごく出す、他の人に手伝ってもらえないくらい3倍出す）。32分音符にいかに息をねじ込むか、「ダダダーン」のイメージ。\n・小節目：音をちゃんとピアノ（p）まで下げる。\n・小節目：TpからTbへの主題の追いかけっこ。テヌートには息を入れる。\n・ゆっくりな曲ほど短い音符（16分音符4つ）でカウントする。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/3 (4342.jpg)", "内容": "【基礎・曲合奏】\n・小節：2拍目に出て3拍目につなげる（強調、3拍目は3倍くらい出す）。\n・前：自然と高くなるようにする。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/4 (4346.jpg)", "内容": "【合奏】\n・小節：1拍目の発音。\n・小節：タイを取って練習。思っているより1拍早く入る（6＋5拍子で取っているため遅れて入りがち）。\n・3＋2拍子（後半が2拍）は前に前に進む。\n・前：4分音符テヌートはスピード感を持って吹く。\n・小節：G音のアンブシュアが整わないため、テヌートは息を入れ直すイメージで吹く。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10月上旬 (4349.jpg)", "内容": "【表現・アーティキュレーション】\n・小節：アクセントテヌートは少し短め、しっかり息を入れる。\n・小節：途中で1回やめる、タイを長くしない、ピタ止め（飲み込む）。\n・小節：最後の音を飲み込む。\n・小節：2拍：3拍（よじれ）の区別をつける（は2拍短めで）。\n・・小節：「ダダダダッ！」と吹く。\n・小節：最後の音は短めにする。\n・小節：ただの3連符ではなくクレッシェンドする。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/11 (4355.jpg)", "内容": "【合奏・表現】\n・ファンファーレだけで終わったと思わず、アウフタクトで前へ進める（4・1・2・3のイメージ）。\n・小節：「バンパーン」の音（タイミング重視、息を小さくして表現をなくさない、量＜スピード・タイミング）。\n・〜小節：夕焼けのイメージ。\n・〜小節：発音しっかり。「合衆国 栄え」ではなく「や！」のイメージ。の3つ目のアクセントはきれいに吹く。\n・、〜小節：ppをもっと出す。最後は長さがほしい。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/11 (4361.jpg)", "内容": "【合奏つづき】\n・〜小節：メロディ（Tp, Hr, Tb1st, 2nd）をバックアップするイメージ。\n・小節：和音の余韻を残してメロディにつなげる。\n・小節：ppは「トト」くらい、pの音（F）を合わせる。\n・小節：2音目（3拍目）のリード特有の和音（BDF → As C Es G）。\n・〜小節：テンポが速くなりピンチになりやすいためメトロノームで練習。\n・小節：2拍目のfに向けて音を上げる。\n・〜小節：カット（飛ぶ）。3・4拍目が全体的に走りやすい。\n・〜・〜小節：ソノーレ（響かせる）。\n・〜小節：テンポを上げる。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4364.jpg)", "内容": "【音程・発音】\n・〜小節：pのあと次の小節のpにいくのが遅くなっている、アクセントをしっかり。\n・〜小節：A高め、Eを当てる。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/18 (4367.jpg)", "内容": "【合奏】\n・8分の5拍子＋ダンス音楽。\n・前節と展開以降を別物にする（はファンファーレ、〜は雄大な景色）。\n・小節：音の余韻を忘れない（止めない）。\n・小節：4分音符はテヌート（＞）、8分音符は短く吹く。\n・〜小節：やさしいフォルテ。\n・小節：レガートからスタッカートへの移行時、ピッチを合わせる。\n・小節：休符があることをしっかり意識する。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/18 (4370.jpg)", "内容": "【合奏つづき】\n・ファンファーレには『レトロ』の発音（ダ・ディ）を活かす。\n・音を拾うのではなく「取りにいく」イメージ。フレーズを考え、もっとダイナミックに。\n・Go, Goのメロディー：下パートが聞こえてこないのでもっと出す（フロアの発音）。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4373.jpg)", "内容": "【アンサンブル】\n・全体のアンサンブルバランス、音の切り方・強弱・音色を見直す。\n・小節：拍前の8分音符で遅れない。冒頭はあっさり入る。\n・小節：テヌートの音にビブラートを意識。\n・小節：ė pの吹き方。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4376.jpg)", "内容": "【和音・響き】\n・小節：広いところで一息で吹く。Sonore（響かせて減衰させない）。\n・小節：最初のEを下げる。3小節半ffをキープし、小節でデクレッシェンド。\n・小節：Hr, Tp, TbでD-dur（ニ長調）の和音をつくる。\n・〜小節：2拍子のイメージで。\n・Go, Goのあとの「♩ ＞」：「タダン」で吹く。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/25 (4379.jpg)", "内容": "【合奏】\n・とにかく前のめりのアウフタクト。吹くところを発音で歌ってみる、ステージ表現を厚化粧する。\n・〜小節：クレッシェンド。\n・〜 ヤズウズラ：最後の8分音符にアクセントを感じさせない吹き方（全体的に等速、ゆったり）。\n・〜 ナザン：音は短め、軽く聞こえるように吹く。\n・小節：音を硬めに、HrやSaxが吹いたものを受け継ぐ。\n・〜小節：2拍で取る。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/29 (4382.jpg)", "内容": "【全体合奏】\n・小節：ビブラートをかける。\n・Go, Go（Allegro vivo con fuoco）：ぬるい音はいらない、とにかく発音をしっかり。\n・小節：feのあとはpかクレッシェンドか確認。\n・小節：デクレッシェンド、〜はp。\n・♩はしっかり音を入れる（8分休符の後2拍全音符、1ページ目）。\n・小節：バンジョーを入れる、メロディをもっと出す、最後まで減衰しすぎない。\n・小節：ピッチを合わせる。\n・Furioso：気持ちを前に。\n・小節：指と4分音符を合わせる。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/31 (4385.jpg)", "内容": "【発音・音程】\n・ピッチと発音。息をしっかり入れてアンブシュアを固める。\n・〜小節：♩の発音は軽やかに「シュ」を入れるイメージ。\n・最初のハイCに音と息を入れる。〜小節にかけて音楽全体を盛り上げる（上空5000mへ駆け上がるイメージ）。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/1 (4388.jpg)", "内容": "【曲想・表現】\n・小節：頭のC-dur和音はパイプオルガンのように含んで吹く。\n・〜 ヤズウズラ：コミカルで素朴、ポコポコする感じ。\n・〜 ナザン：奴隷のため息、流れる感じで苦渋を押し込まない。音の「抜き」を大切に。\n・〜小節：後ろの付点4分音符（♩.）に重みを持たせる。\n・〜小節：対話の主題×4（フルートやクラリネットを真似る）。\n・〜小節：アウフタクトを頼りに進む。\n・Go, Goの♩：きれいに上へ引っ張り上げる（草を抜く感じ）。\n・最後の5音：「ちゃんとおわり！」とわかるように前を突きつぶして吹く。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/1〜11/2 (4391.jpg)", "内容": "【合奏】\n・アルメニアの歴史（悲劇を繰り返した国）を踏まえた切なく素朴な音色で、指揮を見る。\n・小節：頭のソのテヌートはその音を保って減衰させない。\n・小節：繊細な音量。小節は和音構成と転調を意識。\n・小節：横につながるフレーズ。\n・ラスト3小節：味わいのある音で、3小節目出だしまでインテンポを保つ。\n・11/2メモ：夏コン8人ver.のカット（に入らずへ、に入らずへ飛ぶ）。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4394.jpg)", "内容": "【リズム・骨格】\n・1小節目から重要、フレーズの骨格となる動きを意識し出だしの音を大切にする。\n・〜小節：1拍目に重み、3拍目にリズムのスピード感を持たせる。\n・〜小節：リズムと音の長さを合わせる（特に裏拍）。\n・小節：Aの4分音符。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/3 (4397.jpg)", "内容": "【アンサンブル】\n・メロディを吹くパートを周り（2nd, 3rd等）が響きで支える。\n・〜小節：裏打ちは短め、表を引っ張らない。\n・小節：ぶどうのうた。\n・〜小節：リズムを崩さず、指揮者の手を見て常にカウントしながら演奏する。\n・速いメロディは拍の頂点と打点が合うように拍を取る。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/7 (4400.jpg)", "内容": "【合奏前半】\n・最初（pp）は音を入れて響かせる（土台の音）。発音する前に口の形を作る。\n・テンポキープとアウフタクトを前へ進める意識。低音部は「みんなを乗せる台車」のイメージ。\n・〜小節：音価を保ち、入った瞬間にパッと吹く。\n・〜小節：3連符の処理。\n・小節：縦（タテ）を揃える。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/7 (4403.jpg)", "内容": "【合奏後半】\n・小節：発音の準備をしてF（ファ）の音を伸ばす。\n・小節：3拍子（1・2、3・1・2…）で生きる。最初のTbのテヌートを大切に。\n・小節：音を抜く（「少し根の深い草を抜く」イメージ）。\n・主題は1回目より2回目のほうを深く、音が下がったらしっかり出す。\n・小節：最後の音を抜く。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4409.jpg)", "内容": "【推進力・発音】\n・・小節：出だしの発音と入り方。\n・〜・〜小節：それぞれ前へ進める感覚。\n・〜小節：出し方の研究。\n・〜小節：音の脱落（脱音）を緩くしない。\n・Go, Go主題：1拍目を遅くしない。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4412.jpg)", "内容": "【和声・フレーズ】\n・小節：アウフタクト（ドミナント F-A-C-Es）から1発目（トニック B-D-F）への解決（和音の安定＝「家」のような安心感）。\n・小節：明るい音で高めに吹く。\n・小節線で音を区切らず、1フレーズを1つにつなげて吹く。\n・小節：アクセント（＞）で飛び跳ねるように吹き、小節でびっくりさせる。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/29 (4415.jpg)", "内容": "【合奏まとめ】\n・小節：レ・ミ・ファを大切に、リズムを揃える。\n・小節：サックスが吹く部分。\n・小節：付点4分音符（♩.）を長めに保ち、減衰を防ぐ。\n・小節：前後の音で差をつける。\n・小節：ppでも本番のffにつなぐ意識、最後の音は長めに。\n・〜小節：4分音符アクセントがハーモニーを構成。は突っ込み気味に。\n・〜小節：メロディの音のコントロール。\n・〜小節：クイックな処理。\n・全体注意点：8分音符の裏拍が遅れないようにする。ははっきりと入り、は音を拾って出し、〜の低音は踏みしめつつ前に進める。ファンファーレは「鳴らす」より「響かせる」。の手前までしっかりクレッシェンドしてを頂点とし、2小節1単位で捉える。は誰がメロディかを常に意識する。"},
-      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4418.jpg)", "内容": "【音色・ダイナミクス】\n・小節：クレッシェンド（特に1st, 2nd）を利かせてのffへつなぐ。\n・小節：表拍のスタッカート音量を担当、硬い音（遠くで響く音）で出す。\n・小節：2拍目頭（アクセント）が頂点（①伸ばす ②抜く テヌート）。"},
-      {"曲名": "レトロ", "日付": "10/3〜10/4 (4346.jpg)", "内容": "【練習開始・意気込み】\n・人生初の課題曲、1stを担当するのでバリバリ吹く。\n・息の使い方を変えないと音が出ない。\n・小節：1拍目「タ」に対して2音目「八」を2拍。すべての音にアタックを付け、「性格が悪くて出しゃばりな人」のイメージで吹く（もわっとさせない）。\n・ハーフトーンほど音を短く。上のEsなどはポジションを頭に思い描いて練習。\n・小節：裏拍の音への息の意識。\n・小節：速くなってしまうのを防ぐため、音を分けて吹く。\n・小節：「デン！デン！」としっかりアクセント（下は「バン！」のイメージ）。"},
-      {"曲名": "レトロ", "日付": "10月上旬 (4349.jpg)", "内容": "【スライド・音色】\n・[A]〜[C]：Esの音が低めになりやすいため、スライドを2cmほど下げる。\n・[F]〜：キレがないためメトロノームで練習。色のある音を目指す。\n・〜小節：メロディを吹いた後、音が減衰してしまわないように注意。\n・[G]〜：発音をはっきり、すべてアクセント（＞）の意識で。"},
-      {"曲名": "レトロ", "日付": "10/10 (4352.jpg)", "内容": "【合奏】\n・小節：の4拍目の8分音符がの8分音符につながるよう、はっきり吹く。\n・小節：8分音符の静寂（息継ぎ）を取り、小節の1拍目は前傾姿勢で大きい音を出す。\n・短い音は長めにせず、滑らかに吹く（ふわっと終わると曲調に合わない）。\n・小節：テヌートでがっつり吹く（「パーン」または「ギャーさん」のイメージ）。\n・裏拍の音を抜かない。リズムはタンギングではっきり区切る。\n・[K]：3連符を突き抜けるように吹く。\n・小節：「ダッ」と吹く。"},
-      {"曲名": "レトロ", "日付": "10/11 (4358.jpg)", "内容": "【曲のイメージ・和音】\n・曲のイメージ：クラシカルにせず、「深夜11時のバーで話しているときに流れる音楽」のように大人っぽく演奏する。\n・[A]：音が埋もれて聞こえないため、「80年代の松田聖子みたいに派手に」演奏する。\n・[B]：大きく滑らかなフレーズとして捉え、クレッシェンドする。\n・[C]：直前の低いB♭がしっかり当たるよう息と口の形を研究。\n・[D]〜[F]：深夜のバーのイメージで、[F]からは少し抑えめに吹く。\n・小節：頭を上げ、1拍目を抜く。小節は息を吸わずに響きを味わってから次の音へ進む。\n・小節：4拍目のEsに余韻を残してフォルテ（f）にする。\n・小節：メロディ「タウラタン」、そのあとは重なっているようにデクレッシェンド。\n・小節：頭の休符を意識し、刻むリズム（スタセタタン、タカタセタン、タ〜ン）で取る。3連符は正三角形を意識。\n・和音練習：（A-Es-G）、[C]（C-G-Es-B ※B高め）、（高め）、〜（複雑な響きの調和）。"},
-      {"曲名": "レトロ", "日付": "10/18 (4367.jpg)", "内容": "【合奏】\n・押し込んでいる音型は「え」への子音を強く。\n・小節：音形をそろえ、音を落とした後もしっかり吹く。シンコペーションの伸ばす音を飲み込む。\n・後半：リズムを甘くしない。\n・小節：スライドが追いついていないため、オクターブの練習（特に2音目）。\n・長さを十分に取り、空間に音を貼り付けるイメージで吹く。\n・[C]：「デュ・ダ」で吹き、8分音符は止めるところでしっかり止める。\n・[F]：サックスソロに対して大きすぎるため、もう少し音量を落とす。\n・小節：五重号を飲み込む（1音目と2音目）。\n・小節：64で音を止めて65を追い吹く。"},
-      {"曲名": "レトロ", "日付": "10/18 (4370.jpg)", "内容": "【合奏つづき】\n・[K]：3連符をとにかく前のめりに吹く。\n・上昇系の音階は足取りが軽くなっていく感じで、[N]〜[O]にかけては上昇形を抑え、[O]からは張り切って吹く。"},
-      {"曲名": "レトロ", "日付": "10/25 (4379.jpg)", "内容": "【和音・音色】\n・小節：全音符（B-D-F-As）。\n・[A]〜：音を硬めに。トロンボーンは輪郭をつくるアタックを意識する。\n・小節の処理。\n・小節後半：3連符を突っ込む。"},
-      {"曲名": "レトロ", "日付": "10/31 (4385.jpg)", "内容": "【曲の対比】\n・『レトロ』は「おもしろさ」、『アルメニアン』は「情熱・情緒」。"},
-      {"曲名": "レトロ", "日付": "11/1 (4388.jpg)", "内容": "【和声・アウフタクト】\n・小節：最初の伸ばしている和音（B-dur, Des-dur）。\n・小節：4拍目のアウフタクトをしっかり決める。\n・長い音は最後まで音量を保つ。〜小節で音がこもらないように注意。"},
-      {"曲名": "レトロ", "日付": "11/1 (4391.jpg)", "内容": "【合奏】\n・[A]：もう少し音を出すか減衰の処理を工夫し、直前で減衰させずpのところで減衰させる。\n・小節：和音の差に注意。\n・G〜：伸ばしすぎない。\n・小節：金管へのクレッシェンド。"},
-      {"曲名": "レトロ", "日付": "時期不明 (4394.jpg)", "内容": "【雰囲気・アンサンブル】\n・発音、音の終わりの処理、走らないこと。上ずった音は低めで吹く。\n・長い音がバウンドしてしまわないように注意。\n・小節：長く低く吹き、Tpを支える。「昭和のぎゅうぎゅうした感じ」を全体で出す。\n・[D]：1・2小節目は吹くが、以降は木管に任せる。\n・[F]〜：特に最後と最後の16分音符の「ダン」を切る。\n・〜小節：しっかり押す。"},
-      {"曲名": "レトロ", "日付": "11/3 (4397.jpg)", "内容": "【リズム】\n・[外]：リズムをしっかり決める。後のほうが大きくなるように演奏する。"},
-      {"曲名": "レトロ", "日付": "11/7 (4400.jpg)", "内容": "【合奏前半】\n・[C]：拍をしっかり支える。\n・[D]：ppの発音に注意し、1音も抜けのないようにする。\n・小節：「ダンダッ！」と決める。\n・小節：吹き直しの注意。"},
-      {"曲名": "レトロ", "日付": "11/7 (4403.jpg)", "内容": "【合奏後半】\n・〜小節：頭の骨が共鳴するように、口の中を広く保つ。"},
-      {"曲名": "レトロ", "日付": "11/11 (4406.jpg)", "内容": "【合奏・世界観】\n・小節：伴奏のmp, mf, fの違いを明確につくる。アタックはずっしりと。\n・小節：音の入れ込み。\n・Sentimental〜：けだるさ（ダムさ）を表現。\n・Crossover：ごちゃまぜ感から「覚醒」へ。\n・バンドとドラムのバランスは「1：1」くらいの責任感を持つ。"},
-      {"曲名": "レトロ", "日付": "11/29 (4415.jpg)", "内容": "【合奏まとめ】\n・小節：1拍目を重く「セタッタッタッ」と吹く。\n・小節：クレッシェンドの最初をもう少し強めに入る。"},
-      {"曲名": "レトロ", "日付": "時期不明 (4418.jpg)", "内容": "【表現総括】\n・シンコペーションを1.5倍強めに強調する。\n・小節：中音域から音を抜き、低音が目立つようにする。\n・[A]〜：一度音を落とし、その後の盛り上がりを強調する。\n・小節：1・2拍目のタイミングをきっちり決める。\n・小節：前で一気に息を吐き出す。\n・小節：前から吹いているつもりで入る。\n・[E][F]：伴奏隊はずっと息を流し、ベースの弦を弾くようなニュアンスにする。\n・小節：休符の処理。〜は4拍目をベタッと吹く。\n・小節：表情が見える演奏。\n・小節：前の4拍休符の後、メロディも伴奏もユニゾン（unis.）で揃える。\n・小節：8分音符が速くならないようテンポをキープする。\n・クロスオーバー：8分音符をテンポ通りにきっちり吹く。"}
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "全般・背景", "内容": "【楽曲背景・全体構成】\n・作曲：アルフレッド・リード（1921〜2005.9.17）。アルメニアの民謡を基にした作品。（9/17 4336.jpg）\n・1〜29小節：『あんずの木』（アルメニア人にとって大切な木）（9/17 4336.jpg）\n・30〜68小節：『ヤズウズラのうた』（アルメニアによくいる鳥）（9/17 4336.jpg）\n・69〜185小節：『おーい、僕のナザン』（変拍子曲）（9/17 4336.jpg）\n・186〜233小節：『アラガツ山』（アルメニアを象徴する山）（9/17 4336.jpg）\n・234小節〜ラスト：『行け行け』（ロシアに負けるな等の意）（9/17 4336.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "全般・奏法", "内容": "【基礎・表現の共通ルール】\n・ゆっくりな曲ほど短い音符（16分音符4つ）でカウントする。（9/21 4339.jpg）\n・3＋2拍子（後半が2拍）は前に前に進む。（10/4 4346.jpg）\n・音を拾うのではなく「取りにいく」イメージ。フレーズを考え、もっとダイナミックに。（10/18 4370.jpg）\n・全体のアンサンブルバランス、音の切り方・強弱・音色を見直す。（時期不明 4373.jpg）\n・とにかく前のめりのアウフタクト。吹くところを発音で歌ってみる、ステージ表現を厚化粧する。（10/25 4379.jpg）\n・ピッチと発音。息をしっかり入れてアンブシュアを固める。（10/31 4385.jpg）\n・アルメニアの歴史（悲劇を繰り返した国）を踏まえた切なく素朴な音色で、指揮を見る。（11/1〜11/2 4391.jpg）\n・メロディを吹くパートを周り（2nd, 3rd等）が響きで支える。（11/3 4397.jpg）\n・速いメロディは拍の頂点と打点が合うように拍を取る。（11/3 4397.jpg）\n・テンポキープとアウフタクトを前へ進める意識。低音部は「みんなを乗せる台車」のイメージ。（11/7 4400.jpg）\n・小節線で音を区切らず、1フレーズを1つにつなげて吹く。（時期不明 4412.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "冒頭・1小節", "内容": "【冒頭・ファンファーレ導入】\n・1小節目から重要、フレーズの骨格となる動きを意識し出だしの音を大切にする。（時期不明 4394.jpg）\n・最初（pp）は音を入れて響かせる（土台の音）。発音する前に口の形を作る。（11/7 4400.jpg）\n・ファンファーレだけで終わったと思わず、アウフタクトで前へ進める（4・1・2・3のイメージ）。（10/11 4355.jpg）\n・ファンファーレには『レトロ』の発音（ダ・ディ）を活かす。（10/18 4370.jpg）\n・ファンファーレは「鳴らす」より「響かせる」。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "1〜4小節", "内容": "・アウフタクト（ドミナント F-A-C-Es）から1発目（トニック B-D-F）への解決（和音の安定＝「家」のような安心感）。（時期不明 4412.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "4〜11小節", "内容": "・4〜11小節：1拍目に重み、3拍目にリズムのスピード感を持たせる。（時期不明 4394.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "7〜8小節", "内容": "・7〜8小節：発音しっかり。「合衆国 栄え」ではなく「や！」のイメージ。8小節の3つ目のアクセントはきれいに吹く。（10/11 4355.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "9小節", "内容": "・9小節：頭のC-dur和音はパイプオルガンのように含んで吹く。（11/1 4388.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "12小節", "内容": "・12小節：1拍目の発音。（10/4 4346.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "14〜17小節", "内容": "・14〜17小節：レ・ミ・ファを大切に、リズムを揃える。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "19小節", "内容": "・19小節：明るい音で高めに吹く。（時期不明 4412.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "23〜25小節", "内容": "・23〜25小節：リズムと音の長さを合わせる（特に裏拍）。（時期不明 4394.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "24〜28小節", "内容": "・24〜28小節：8分音符の裏拍が遅れないようにする。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "26小節", "内容": "・26小節：拍前の8分音符で遅れない。冒頭はあっさり入る。（時期不明 4373.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "27小節", "内容": "・27小節：発音の準備をしてF（ファ）の音を伸ばす。（11/7 4403.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "29小節", "内容": "・29小節：広いところで一息で吹く。Sonore（響かせて減衰させない）。（時期不明 4376.jpg）\n・29小節：3拍子（1・2、3・1・2…）で生きる。最初のTbのテヌートを大切に。（11/7 4403.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "30小節〜", "内容": "【ヤズウズラのうた】\n・30小節〜 ヤズウズラ：最後の8分音符にアクセントを感じさせない吹き方（全体的に等速、ゆったり）。（10/25 4379.jpg）\n・30小節〜 ヤズウズラ：コミカルで素朴、ポコポコする感じ。（11/1 4388.jpg）\n・30小節ははっきりと入り、31小節は音を拾って出す。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "30〜38小節", "内容": "・30〜38小節の低音は踏みしめつつ前に進める。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "31小節", "内容": "・31小節：音を抜く（「少し根の深い草を抜く」イメージ）。（11/7 4403.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "34小節", "内容": "・34小節：テヌートの音にビブラートを意識。（時期不明 4373.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "38小節", "内容": "・38小節：ė pの吹き方。（時期不明 4373.jpg）\n・38小節：サックスが吹く部分。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "44小節", "内容": "・44小節：最後の音を抜く。（11/7 4403.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "50小節", "内容": "・50小節：付点4分音符（♩.）を長めに保ち、減衰を防ぐ。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "52小節", "内容": "・52小節：2拍目に出て3拍目につなげる（強調、3拍目は3倍くらい出す）。（10/3 4342.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "54小節", "内容": "・54小節：前後の音で差をつける。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "55小節", "内容": "・55小節：Aの4分音符。（時期不明 4394.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "57〜58小節", "内容": "・57〜58小節：音の余韻を忘れない（止めない）。（10/18 4367.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "61小節", "内容": "・61小節：ppでも本番のffにつなぐ意識、最後の音は長めに。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "67小節前", "内容": "・67小節前：自然と高くなるようにする。（10/3 4342.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "68小節", "内容": "・68小節：タイを取って練習。思っているより1拍早く入る（6＋5拍子で取っているため遅れて入りがち）。（10/4 4346.jpg）\n・68小節 手前までしっかりクレッシェンドして69小節を頂点とし、2小節1単位で捉える。（11/29 4415.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "69小節〜", "内容": "【おーい、僕のナザン（変拍子）】\n・8分の5拍子＋ダンス音楽。（10/18 4367.jpg）\n・69小節〜 ナザン：音は短め、軽く聞こえるように吹く。（10/25 4379.jpg）\n・69小節〜 ナザン：奴隷のため息、流れる感じで苦渋を押し込まない。音の「抜き」を大切に。（11/1 4388.jpg）\n・69小節〜：音価を保ち、入った瞬間にパッと吹く。（11/7 4400.jpg）\n・69小節〜78小節：後ろの付点4分音符（♩.）に重みを持たせる。（11/1 4388.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "77小節", "内容": "・77小節：頭のソのテヌートはその音を保って減衰させない。（11/1〜11/2 4391.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "79〜95小節", "内容": "・79〜95小節：対話の主題×4（フルートやクラリネットを真似る）。（11/1 4388.jpg）\n・87〜111小節：メロディ（Tp, Hr, Tb1st, 2nd）をバックアップするイメージ。（10/11 4361.jpg）\n・89小節：繊細な音量。90小節は和音構成と転調を意識。（11/1〜11/2 4391.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "98小節", "内容": "・98小節：アクセントテヌートは少し短め、しっかり息を入れる。（10月上旬 4349.jpg）\n・98小節：最初のEを下げる。3小節半ffをキープし、101小節でデクレッシェンド。（時期不明 4376.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "102小節", "内容": "・102小節：4分音符はテヌート（＞）、8分音符は短く吹く。（10/18 4367.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "103小節", "内容": "・103小節：横につながるフレーズ。（11/1〜11/2 4391.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "106〜109小節", "内容": "・106〜109小節：やさしいフォルテ。（10/18 4367.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "110小節", "内容": "・110小節：途中で1回やめる、タイを長くしない、ピタ止め（飲み込む）。（10月上旬 4349.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "111〜126小節", "内容": "・111〜126小節：3連符の処理。（11/7 4400.jpg）\n・112小節：和音の余韻を残してメロディにつなげる。（10/11 4361.jpg）\n・115小節：ppは「トト」くらい、pの音（F）を合わせる。（10/11 4361.jpg）\n・119小節：2音目（3拍目）のリード特有の和音（BDF → As C Es G）。（10/11 4361.jpg）\n・123小節：レガートからスタッカートへの移行時、ピッチを合わせる。（10/18 4367.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "127〜137小節", "内容": "・127小節：ビブラートをかける。（10/29 4382.jpg）\n・127〜137小節：アウフタクトを頼りに進む。（11/1 4388.jpg）\n・127〜137小節：裏打ちは短め、表を引っ張らない。（11/3 4397.jpg）\n・130〜143小節：夕焼けのイメージ。（10/11 4355.jpg）\n・135小節：縦（タテ）を揃える。（11/7 4400.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "138〜153小節", "内容": "・138小節前：4分音符テヌートはスピード感を持って吹く。（10/4 4346.jpg）\n・138小節：G音のアンブシュアが整わないため、テヌートは息を入れ直すイメージで吹く。（10/4 4346.jpg）\n・138〜140小節：♩の発音は軽やかに「シュ」を入れるイメージ。（10/31 4385.jpg）\n・141〜153小節：リズムを崩さず、指揮者の手を見て常にカウントしながら演奏する。（11/3 4397.jpg）\n・144小節：ぶどうのうた。（11/3 4397.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "153〜161小節", "内容": "・153小節：feのあとはpかクレッシェンドか確認。（10/29 4382.jpg）\n・158小節：デクレッシェンド、161〜162はp。（10/29 4382.jpg）\n・161小節：Hr, Tp, TbでD-dur（ニ長調）の和音をつくる。（時期不明 4376.jpg）\n・161〜184小節：2拍子のイメージで。（時期不明 4376.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "173〜185小節", "内容": "・173〜176小節：4分音符アクセントがハーモニーを構成。177は突っ込み気味に。（11/29 4415.jpg）\n・176〜179小節：メロディの音のコントロール。（11/29 4415.jpg）\n・179小節：休符があることをしっかり意識する。（10/18 4367.jpg）\n・180〜181小節：クイックな処理。（11/29 4415.jpg）\n・183〜184小節：クレッシェンド。（10/25 4379.jpg）\n・185小節：最後の音を飲み込む。（10月上旬 4349.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "186小節〜", "内容": "【アラガツ山（雄大なカンタービレ）】\n・185前節と展開以降（186〜）を別物にする（185はファンファーレ、186〜は雄大な景色）。（10/18 4367.jpg）\n・186小節目：音が足りない（一番下だからものすごく出す、他の人に手伝ってもらえないくらい3倍出す）。32分音符にいかに息をねじ込むか、「ダダダーン」のイメージ。（9/21 4339.jpg）\n・186小節〜197小節：pのあと次の小節のpにいくのが遅くなっている、アクセントをしっかり。（時期不明 4364.jpg）\n・193小節：2拍：3拍（よじれ）の区別をつける（194は2拍短めで）。（10月上旬 4349.jpg）\n・194小節目：音をちゃんとピアノ（p）まで下げる。（9/21 4339.jpg）\n・194・200小節：「ダダダダッ！」と吹く。（10月上旬 4349.jpg）\n・201・202小節：出だしの発音と入り方。（時期不明 4409.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "202〜213小節", "内容": "・202小節目：TpからTbへの主題の追いかけっこ。テヌートには息を入れる。（9/21 4339.jpg）\n・202〜213小節：A高め、Eを当てる。（時期不明 4364.jpg）\n・204・205小節：アクセント（＞）で飛び跳ねるように吹き、206小節でびっくりさせる。（時期不明 4412.jpg）\n・206〜213小節：クレッシェンド（特に1st, 2nd）を利かせて214のffへつなぐ。（時期不明 4418.jpg）\n・208〜211・225〜229小節：それぞれ前へ進める感覚。（時期不明 4409.jpg）\n・212小節：最後の音は短めにする。（10月上旬 4349.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "214〜233小節", "内容": "・♩はしっかり音を入れる（8分休符の後2拍全音符、1ページ目）。（10/29 4382.jpg）\n・最初のハイCに音と息を入れる。214〜233小節にかけて音楽全体を盛り上げる（上空5000mへ駆け上がるイメージ）。（10/31 4385.jpg）\n・217小節：音を硬めに、HrやSaxが吹いたものを受け継ぐ。（10/25 4379.jpg）\n・221・232小節：ppをもっと出す。最後は長さがほしい。（10/11 4355.jpg）\n・222〜233小節：出し方の研究。（時期不明 4409.jpg）\n・228〜233小節：音の脱落（脱音）を緩くしない。（時期不明 4409.jpg）\n・231〜233小節は誰がメロディかを常に意識する。（11/29 4415.jpg）\n・主題は1回目より2回目のほうを深く、音が下がったらしっかり出す。（11/7 4403.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "234小節〜", "内容": "【行け行け（Go, Go / Allegro vivo con fuoco）】\n・Go, Go（Allegro vivo con fuoco）：ぬるい音はいらない、とにかく発音をしっかり。（10/29 4382.jpg）\n・Go, Goのメロディー：下パートが聞こえてこないのでもっと出す（フロアの発音）。（10/18 4370.jpg）\n・Go, Go主題：1拍目を遅くしない。（時期不明 4409.jpg）\n・Go, Goのあとの「♩ ＞」：「タダン」で吹く。（時期不明 4376.jpg）\n・Go, Goの♩：きれいに上へ引っ張り上げる（草を抜く感じ）。（11/1 4388.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "239〜261小節", "内容": "・239小節：バンジョーを入れる、メロディをもっと出す、最後まで減衰しすぎない。（10/29 4382.jpg）\n・239〜270小節：テンポが速くなりピンチになりやすいためメトロノームで練習。（10/11 4361.jpg）\n・250小節：「バンパーン」の音（タイミング重視、息を小さくして表現をなくさない、量＜スピード・タイミング）。（10/11 4355.jpg）\n・259小節：ピッチを合わせる。（10/29 4382.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "262〜321小節", "内容": "・262〜276小節：2拍で取る。（10/25 4379.jpg）\n・276小節：表拍のスタッカート音量を担当、硬い音（遠くで響く音）で出す。（時期不明 4418.jpg）\n・278小節：2拍目のfに向けて音を上げる。（10/11 4361.jpg）\n・288〜319小節：カット（飛ぶ）。3・4拍目が全体的に走りやすい。（10/11 4361.jpg）\n・321小節：2拍目頭（アクセント）が頂点（①伸ばす ②抜く テヌート）。（時期不明 4418.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "325〜390小節", "内容": "・325〜337・375〜390小節：ソノーレ（響かせる）。（10/11 4361.jpg）\n・350小節：ただの3連符ではなくクレッシェンドする。（10月上旬 4349.jpg）\n・Furioso：気持ちを前に。（10/29 4382.jpg）\n・383小節：指と4分音符を合わせる。（10/29 4382.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "391〜420小節", "内容": "・391〜420小節：テンポを上げる。（10/11 4361.jpg）\n・11/2メモ：夏コン8人ver.のカット（398に入らず415へ、288に入らず320へ飛ぶ）。（11/1〜11/2 4391.jpg）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "小節": "421小節・ラスト", "内容": "【フィナーレ・ラスト】\n・ラスト3小節（421〜）：味わいのある音で、3小節目出だしまでインテンポを保つ。（11/1〜11/2 4391.jpg）\n・最後の5音：「ちゃんとおわり！」とわかるように前を突きつぶして吹く。（11/1 4388.jpg）"},
+      {"曲名": "レトロ", "小節": "全般・曲想", "内容": "【曲の世界観・全体方針】\n・人生初の課題曲、1stを担当するのでバリバリ吹く。（10/3〜10/4 4346.jpg）\n・息の使い方を変えないと音が出ない。（10/3〜10/4 4346.jpg）\n・ハーフトーンほど音を短く。上のEsなどはポジションを頭に思い描いて練習。（10/3〜10/4 4346.jpg）\n・短い音は長めにせず、滑らかに吹く（ふわっと終わると曲調に合わない）。（10/10 4352.jpg）\n・裏拍の音を抜かない。リズムはタンギングではっきり区切る。（10/10 4352.jpg）\n・曲のイメージ：クラシカルにせず、「深夜11時のバーで話しているときに流れる音楽」のように大人っぽく演奏する。（10/11 4358.jpg）\n・押し込んでいる音型は「え」への子音を強く。（10/18 4367.jpg）\n・後半：リズムを甘くしない。（10/18 4367.jpg）\n・長さを十分に取り、空間に音を貼り付けるイメージで吹く。（10/18 4367.jpg）\n・『レトロ』は「おもしろさ」、『アルメニアン』は「情熱・情緒」。（10/31 4385.jpg）\n・発音、音の終わりの処理、走らないこと。上ずった音は低めで吹く。（時期不明 4394.jpg）\n・長い音がバウンドしてしまわないように注意。（時期不明 4394.jpg）\n・バンドとドラムのバランスは「1：1」くらいの責任感を持つ。（11/11 4406.jpg）\n・シンコペーションを1.5倍強めに強調する。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "1〜2小節", "内容": "【冒頭】\n・1〜2小節：最初の伸ばしている和音（B-dur, Des-dur）。（11/1 4388.jpg）"},
+      {"曲名": "レトロ", "小節": "4小節", "内容": "・4小節：1拍目「タ」に対して2音目「八」を2拍。すべての音にアタックを付け、「性格が悪くて出しゃばりな人」のイメージで吹く（もわっとさせない）。（10/3〜10/4 4346.jpg）"},
+      {"曲名": "レトロ", "小節": "5小節", "内容": "・5小節：4拍目のアウフタクトをしっかり決める。（11/1 4388.jpg）"},
+      {"曲名": "レトロ", "小節": "6小節", "内容": "・6小節：裏拍の音への息の意識。（10/3〜10/4 4346.jpg）"},
+      {"曲名": "レトロ", "小節": "8〜9小節", "内容": "・8小節：8の4拍目の8分音符が9の8分音符につながるよう、はっきり吹く。（10/10 4352.jpg）\n・9小節：8分音符の静寂（息継ぎ）を取り、10小節の1拍目は前傾姿勢で大きい音を出す。（10/10 4352.jpg）"},
+      {"曲名": "レトロ", "小節": "11小節", "内容": "・11小節：音形をそろえ、音を落とした後もしっかり吹く。シンコペーションの伸ばす音を飲み込む。（10/18 4367.jpg）"},
+      {"曲名": "レトロ", "小節": "13〜15小節", "内容": "・13〜15小節：長い音は最後まで音量を保つ。13〜15小節で音がこもらないように注意。（11/1 4388.jpg）"},
+      {"曲名": "レトロ", "小節": "[A]", "内容": "【練習番号 [A]】\n・[A]〜[C]：Esの音が低めになりやすいため、スライドを2cmほど下げる。（10月上旬 4349.jpg）\n・[A]：音が埋もれて聞こえないため、「80年代の松田聖子みたいに派手に」演奏する。（10/11 4358.jpg）\n・[A]〜：音を硬めに。トロンボーンは輪郭をつくるアタックを意識する。（10/25 4379.jpg）\n・[A]：もう少し音を出すか減衰の処理を工夫し、直前で減衰させずpのところで減衰させる。（11/1 4391.jpg）\n・[A]〜：一度音を落とし、その後の盛り上がりを強調する。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "17小節", "内容": "・17小節：スライドが追いついていないため、オクターブの練習（特に2音目）。（10/18 4367.jpg）"},
+      {"曲名": "レトロ", "小節": "20小節", "内容": "・20小節：和音の差に注意。（11/1 4391.jpg）"},
+      {"曲名": "レトロ", "小節": "23小節", "内容": "・23小節：1・2拍目のタイミングをきっちり決める。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "24〜28小節", "内容": "・24小節：26と27の間の休符を意識し、刻むリズム（スタセタタン、タカタセタン、タ〜ン）で取る。3連符は正三角形を意識。（10/11 4358.jpg）\n・24小節：前で一気に息を吐き出す。（時期不明 4418.jpg）\n・27小節：中音域から音を抜き、低音が目立つようにする。（時期不明 4418.jpg）\n・27〜28小節：前から吹いているつもりで入る。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "[B]", "内容": "【練習番号 [B]】\n・[B]：大きく滑らかなフレーズとして捉え、クレッシェンドする。（10/11 4358.jpg）"},
+      {"曲名": "レトロ", "小節": "29〜31小節", "内容": "・29〜31小節：伴奏のmp, mf, fの違いを明確につくる。アタックはずっしりと。（11/11 4406.jpg）\n・29〜31小節：1拍目を重く「セタッタッタッ」と吹く。（11/29 4415.jpg）\n・31小節：速くなってしまうのを防ぐため、音を分けて吹く。（10/3〜10/4 4346.jpg）"},
+      {"曲名": "レトロ", "小節": "35〜38小節", "内容": "・35小節：テヌートでがっつり吹く（「パーン」または「ギャーさん」のイメージ）。（10/10 4352.jpg）\n・37小節：長く低く吹き、Tpを支える。「昭和のぎゅうぎゅうした感じ」を全体で出す。（時期不明 4394.jpg）\n・38小節：全音符（B-D-F-As）。（10/25 4379.jpg）"},
+      {"曲名": "レトロ", "小節": "[C]", "内容": "【練習番号 [C]】\n・[C]：直前の低いB♭がしっかり当たるよう息と口の形を研究。（10/11 4358.jpg）\n・[C]：「デュ・ダ」で吹き、8分音符は止めるところでしっかり止める。（10/18 4367.jpg）\n・[C]：拍をしっかり支える。（11/7 4400.jpg）\n・和音練習：41（A-Es-G）、[C]（C-G-Es-B ※B高め）、46（高め）、50〜（複雑な響きの調和）。（10/11 4358.jpg）"},
+      {"曲名": "レトロ", "小節": "40〜43小節", "内容": "・40小節：1・2小節目は吹くが、以降は木管に任せる。（時期不明 4394.jpg）\n・43小節：休符の処理。43〜45は4拍目をベタッと吹く。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "[D]", "内容": "【練習番号 [D]】\n・[D]〜[F]：深夜のバーのイメージで、[F]からは少し抑えめに吹く。（10/11 4358.jpg）\n・[D]：1・2小節目は吹くが、以降は木管に任せる。（時期不明 4394.jpg）\n・[D]：ppの発音に注意し、1音も抜けのないようにする。（11/7 4400.jpg）"},
+      {"曲名": "レトロ", "小節": "50〜57小節", "内容": "・50小節：頭を上げ、1拍目を抜く。51小節は息を吸わずに響きを味わってから次の音へ進む。（10/11 4358.jpg）\n・50小節：音の入れ込み。（11/11 4406.jpg）\n・50〜57小節：頭の骨が共鳴するように、口の中を広く保つ。（11/7 4403.jpg）\n・51小節：表情が見える演奏。（時期不明 4418.jpg）\n・57小節：4拍目のEsに余韻を残してフォルテ（f）にする。（10/11 4358.jpg）"},
+      {"曲名": "レトロ", "小節": "[E]", "内容": "【練習番号 [E]】\n・[E][F]：伴奏隊はずっと息を流し、ベースの弦を弾くようなニュアンスにする。（時期不明 4418.jpg）"},
+      {"曲名": "レトロ", "小節": "[F]", "内容": "【練習番号 [F]】\n・[F]〜：キレがないためメトロノームで練習。色のある音を目指す。（10月上旬 4349.jpg）\n・[F]：サックスソロに対して大きすぎるため、もう少し音量を落とす。（10/18 4367.jpg）\n・[F]〜：特に最後と最後の16分音符の「ダン」を切る。（時期不明 4394.jpg）"},
+      {"曲名": "レトロ", "小節": "58〜68小節", "内容": "・58〜63小節：メロディを吹いた後、音が減衰してしまわないように注意。（10月上旬 4349.jpg）\n・60小節：五重号を飲み込む（1音目と2音目）。（10/18 4367.jpg）\n・63小節：64で音を止めて65を追い吹く。（10/18 4367.jpg）\n・65小節：「デン！デン！」としっかりアクセント（下は「バン！」のイメージ）。（10/3〜10/4 4346.jpg）\n・65小節：前の4拍休符の後、メロディも伴奏もユニゾン（unis.）で揃える。（時期不明 4418.jpg）\n・67小節：メロディ「タウラタン」、そのあとは重なっているようにデクレッシェンド。（10/11 4358.jpg）\n・67小節：8分音符が速くならないようテンポをキープする。（時期不明 4418.jpg）\n・68小節：クレッシェンドの最初をもう少し強めに入る。（11/29 4415.jpg）"},
+      {"曲名": "レトロ", "小節": "[G]", "内容": "【練習番号 [G]】\n・[G]〜：発音をはっきり、すべてアクセント（＞）の意識で。（10月上旬 4349.jpg）\n・[G]〜：伸ばしすぎない。（11/1 4391.jpg）"},
+      {"曲名": "レトロ", "小節": "77〜87小節", "内容": "・77小節：吹き直しの注意。（11/7 4400.jpg）\n・82小節：「ダンダッ！」と決める。（11/7 4400.jpg）\n・87小節：金管へのクレッシェンド。（11/1 4391.jpg）"},
+      {"曲名": "レトロ", "小節": "[K]", "内容": "【練習番号 [K]】\n・[K]：3連符を突き抜けるように吹く。（10/10 4352.jpg）\n・[K]：3連符をとにかく前のめりに吹く。（10/18 4370.jpg）"},
+      {"曲名": "レトロ", "小節": "93小節", "内容": "・93小節：リズムをしっかり決める。後のほうが大きくなるように演奏する。（11/3 4397.jpg）"},
+      {"曲名": "レトロ", "小節": "104〜106小節", "内容": "・104小節の処理。（10/25 4379.jpg）\n・106小節：「ダッ」と吹く。（10/10 4352.jpg）"},
+      {"曲名": "レトロ", "小節": "116〜118小節", "内容": "・116〜117小節：しっかり押す。（時期不明 4394.jpg）\n・118小節後半：3連符を突っ込む。（10/25 4379.jpg）"},
+      {"曲名": "レトロ", "小節": "[N]〜[O]", "内容": "【練習番号 [N]〜[O]】\n・上昇系の音階は足取りが軽くなっていく感じで、[N]〜[O]にかけては上昇形を抑え、[O]からは張り切って吹く。（10/18 4370.jpg）"},
+      {"曲名": "レトロ", "小節": "Crossover / Sentimental", "内容": "【終盤セクション（Sentimental / Crossover）】\n・Sentimental〜：けだるさ（ダムさ）を表現。（11/11 4406.jpg）\n・Crossover：ごちゃまぜ感から「覚醒」へ。（11/11 4406.jpg）\n・クロスオーバー：8分音符をテンポ通りにきっちり吹く。（時期不明 4418.jpg）"}
     ];
 
     /**
@@ -325,9 +676,15 @@
      * 2. 定数・カラーパレット・アプリ状態管理
      * =========================================================================
      */
-    const EXCEL_FILE_PATH = './演奏覚書_曲別時系列まとめ.xlsx';
-    const STORAGE_KEY_FAVS = 'wind_band_notes_favs_v1';
-    const STORAGE_KEY_FONTSIZE = 'wind_band_notes_fontsize_v1';
+    const EXCEL_CANDIDATE_PATHS = [
+      './演奏覚書_曲別時系列まとめ.xlsx',
+      './演奏覚書_曲別時系列まとめ_2.xlsx'
+    ];
+    const ADMIN_PASS = 'brass2026'; // ← 初期管理者パスワード（お好みで変更可能）
+    const STORAGE_KEY_FAVS = 'wind_band_measure_favs_v2';
+    const STORAGE_KEY_FONTSIZE = 'wind_band_measure_fontsize_v2';
+    const STORAGE_KEY_DRAFT = 'wind_band_measure_admin_draft_v2';
+    const STORAGE_KEY_ADMIN_PASS = 'wind_band_measure_admin_pass_v2';
 
     // 曲ごとに自動割り当てされる落ち着いたブラス＆ホール系カラーパレット
     const SONG_THEMES = [
@@ -340,15 +697,20 @@
     ];
 
     const state = {
-      records: [],           // 正規化済みデータ配列
-      songs: [],             // 曲名リスト（出現順）
-      songThemeMap: {},      // 曲名 -> カラーテーマ
-      selectedSong: 'ALL',   // 'ALL' または 曲名
-      searchQuery: '',       // 検索文字列
-      sortOrder: 'asc',      // 'asc' (時系列順) | 'desc' (新しい順)
-      onlyFavorites: false,  // ★のみ表示フラグ
-      fontSize: 'normal',    // 'normal' | 'large'
-      favorites: new Set(),  // お気に入りIDセット
+      records: [],             // 正規化済みデータ配列（id, song, measure, content, hidden）
+      songs: [],               // 曲名リスト（出現順）
+      songThemeMap: {},        // 曲名 -> カラーテーマ
+      selectedSong: 'ALL',     // 'ALL' または 曲名
+      searchQuery: '',         // 検索文字列
+      sortOrder: 'asc',        // 'asc' (小節順・楽譜順) | 'desc' (逆順・後半から)
+      onlyFavorites: false,    // ★のみ表示フラグ
+      fontSize: 'normal',      // 'normal' | 'large'
+      favorites: new Set(),    // お気に入りIDセット
+      isAdmin: false,          // 管理者モード状態
+      showHiddenInAdmin: true, // 管理者モード中に非表示メモを表示するか
+      hasUnsavedDraft: false,  // ローカル下書きが存在するか
+      jumpExpanded: false,     // 小節ジャンプバーの展開状態
+      pendingConfirmAction: null,
       toastTimer: null
     };
 
@@ -358,6 +720,10 @@
       statusText: document.getElementById('statusText'),
       countSummary: document.getElementById('countSummary'),
       songTabsContainer: document.getElementById('songTabsContainer'),
+      measureJumpWrapper: document.getElementById('measureJumpWrapper'),
+      jumpSongHint: document.getElementById('jumpSongHint'),
+      toggleJumpExpandBtn: document.getElementById('toggleJumpExpandBtn'),
+      measureJumpContainer: document.getElementById('measureJumpContainer'),
       searchInput: document.getElementById('searchInput'),
       clearSearchBtn: document.getElementById('clearSearchBtn'),
       sortToggleBtn: document.getElementById('sortToggleBtn'),
@@ -374,12 +740,46 @@
       excelFileInput: document.getElementById('excelFileInput'),
       backToTopBtn: document.getElementById('backToTopBtn'),
       toastContainer: document.getElementById('toastContainer'),
-      toastMessage: document.getElementById('toastMessage')
+      toastMessage: document.getElementById('toastMessage'),
+      // 管理者モード関連DOM
+      openAdminModalBtn: document.getElementById('openAdminModalBtn'),
+      adminHeaderActiveGroup: document.getElementById('adminHeaderActiveGroup'),
+      exitAdminBtn: document.getElementById('exitAdminBtn'),
+      adminControlBar: document.getElementById('adminControlBar'),
+      addNewNoteBtn: document.getElementById('addNewNoteBtn'),
+      exportExcelBtn: document.getElementById('exportExcelBtn'),
+      showHiddenToggle: document.getElementById('showHiddenToggle'),
+      hiddenCountText: document.getElementById('hiddenCountText'),
+      unsavedDraftBadge: document.getElementById('unsavedDraftBadge'),
+      openChangePassModalBtn: document.getElementById('openChangePassModalBtn'),
+      resetDraftBtn: document.getElementById('resetDraftBtn'),
+      // モーダル関連DOM
+      adminAuthModal: document.getElementById('adminAuthModal'),
+      adminAuthForm: document.getElementById('adminAuthForm'),
+      adminPasswordInput: document.getElementById('adminPasswordInput'),
+      adminAuthError: document.getElementById('adminAuthError'),
+      noteEditorModal: document.getElementById('noteEditorModal'),
+      noteEditorTitle: document.getElementById('noteEditorTitle'),
+      noteEditorForm: document.getElementById('noteEditorForm'),
+      editRecordId: document.getElementById('editRecordId'),
+      editSongInput: document.getElementById('editSongInput'),
+      existingSongsDatalist: document.getElementById('existingSongsDatalist'),
+      editMeasureInput: document.getElementById('editMeasureInput'),
+      editContentInput: document.getElementById('editContentInput'),
+      insertBulletBtn: document.getElementById('insertBulletBtn'),
+      editHiddenCheckbox: document.getElementById('editHiddenCheckbox'),
+      confirmDialogModal: document.getElementById('confirmDialogModal'),
+      confirmDialogTitle: document.getElementById('confirmDialogTitle'),
+      confirmDialogMessage: document.getElementById('confirmDialogMessage'),
+      confirmDialogOkBtn: document.getElementById('confirmDialogOkBtn'),
+      changePassModal: document.getElementById('changePassModal'),
+      changePassForm: document.getElementById('changePassForm'),
+      newAdminPassInput: document.getElementById('newAdminPassInput')
     };
 
     /**
      * =========================================================================
-     * 3. ユーティリティ関数（エスケープ・ID生成・トースト・設定保存）
+     * 3. ユーティリティ関数（エスケープ・ID生成・トースト・設定保存・モーダル）
      * =========================================================================
      */
     function escapeHtml(str) {
@@ -396,8 +796,8 @@
     }
 
     // Excel追記で行が増えてもお気に入り状態がズレにくい安定IDを生成
-    function generateStableId(song, date, content) {
-      const base = `${song}__${date}__${content.slice(0, 32)}`;
+    function generateStableId(song, measure, content) {
+      const base = `${song}__${measure}__${content.slice(0, 32)}`;
       let hash = 0;
       for (let i = 0; i < base.length; i++) {
         hash = ((hash << 5) - hash) + base.charCodeAt(i);
@@ -449,11 +849,84 @@
       }
     }
 
+    function getCurrentAdminPassword() {
+      try {
+        return localStorage.getItem(STORAGE_KEY_ADMIN_PASS) || ADMIN_PASS;
+      } catch (e) {
+        return ADMIN_PASS;
+      }
+    }
+
+    function saveDraftToLocalStorage() {
+      try {
+        const payload = state.records.map(r => ({
+          id: r.id,
+          song: r.song,
+          measure: r.measure,
+          content: r.content,
+          hidden: Boolean(r.hidden)
+        }));
+        localStorage.setItem(STORAGE_KEY_DRAFT, JSON.stringify(payload));
+        state.hasUnsavedDraft = true;
+      } catch (e) {
+        console.warn('編集下書きの保存に失敗しました:', e);
+      }
+    }
+
+    function loadDraftFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DRAFT);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) && parsed.length > 0 ? parsed : null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function clearDraftFromLocalStorage() {
+      try {
+        localStorage.removeItem(STORAGE_KEY_DRAFT);
+      } catch (e) {
+        console.warn(e);
+      }
+      state.hasUnsavedDraft = false;
+    }
+
+    function openModal(modalEl) {
+      if (!modalEl) return;
+      modalEl.classList.remove('hidden');
+    }
+
+    function closeModal(modalEl) {
+      if (!modalEl) return;
+      modalEl.classList.add('hidden');
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      els.confirmDialogTitle.textContent = title;
+      els.confirmDialogMessage.textContent = message;
+      state.pendingConfirmAction = onConfirm;
+      openModal(els.confirmDialogModal);
+    }
+
     /**
      * =========================================================================
-     * 4. Excelパース＆データ正規化処理
+     * 4. Excelパース＆データ正規化処理（小節ベース・旧日付列互換対応）
      * =========================================================================
      */
+    function parseWorkbookToRows(workbook) {
+      if (!workbook || !workbook.SheetNames || workbook.SheetNames.length === 0) {
+        return [];
+      }
+      // 「演奏覚書まとめ」シートを優先し、無ければ1枚目のシートを使用
+      const targetSheetName = workbook.SheetNames.includes('演奏覚書まとめ')
+        ? '演奏覚書まとめ'
+        : workbook.SheetNames[0];
+      const sheet = workbook.Sheets[targetSheetName];
+      return XLSX.utils.sheet_to_json(sheet, { defval: '' });
+    }
+
     function normalizeRawRows(rawRows) {
       const normalized = [];
       const seenIds = new Map();
@@ -465,18 +938,22 @@
           cleanRow[k.trim()] = row[k];
         });
 
-        const song = String(cleanRow['曲名'] ?? '').trim();
-        const date = String(cleanRow['日付'] ?? '').trim();
-        const content = String(cleanRow['内容'] ?? '').replace(/\r\n/g, '\n').trim();
+        const song = String(cleanRow['曲名'] ?? cleanRow.song ?? '').trim();
+        // 新フォーマット「小節」を優先し、旧フォーマット「日付」があればフォールバック
+        const measure = String(
+          cleanRow['小節'] ?? cleanRow.measure ?? cleanRow['日付'] ?? cleanRow.date ?? ''
+        ).trim();
+        const content = String(cleanRow['内容'] ?? cleanRow.content ?? '').replace(/\r\n/g, '\n').trim();
+        const hidden = Boolean(cleanRow.hidden);
 
         // すべて空の行はスキップ
-        if (!song && !date && !content) return;
+        if (!song && !measure && !content) return;
 
         const finalSong = song || 'その他のメモ';
-        const finalDate = date || '日付なし';
+        const finalMeasure = measure || '小節指定なし';
 
         // 同一内容が万一重複してもユニークIDを保証
-        let id = generateStableId(finalSong, finalDate, content);
+        let id = cleanRow.id || generateStableId(finalSong, finalMeasure, content);
         const dupCount = seenIds.get(id) || 0;
         seenIds.set(id, dupCount + 1);
         if (dupCount > 0) id = `${id}_${dupCount}`;
@@ -485,28 +962,16 @@
           id,
           originalIndex: index,
           song: finalSong,
-          date: finalDate,
-          content
+          measure: finalMeasure,
+          content,
+          hidden
         });
       });
 
       return normalized;
     }
 
-    function parseWorkbookToRows(workbook) {
-      if (!workbook || !workbook.SheetNames || workbook.SheetNames.length === 0) {
-        throw new Error('シートが見つかりません');
-      }
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
-      // raw: false にすることでExcelの日付セルも表示文字列として安全に取得
-      return XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
-    }
-
-    function setDataset(rawRows, statusLabel, dotColorClass) {
-      state.records = normalizeRawRows(rawRows);
-
-      // 曲名リストとカラーテーマを動的割り当て
+    function rebuildSongThemes() {
       const songList = [];
       state.songThemeMap = {};
       state.records.forEach(item => {
@@ -518,10 +983,22 @@
       });
       state.songs = songList;
 
-      // 選択中の曲が新しいデータに無ければ「すべて」に戻す
       if (state.selectedSong !== 'ALL' && !state.songThemeMap[state.selectedSong]) {
         state.selectedSong = 'ALL';
       }
+
+      // 編集モーダルの曲名候補datalistも更新
+      if (els.existingSongsDatalist) {
+        els.existingSongsDatalist.innerHTML = songList
+          .map(s => `<option value="${escapeHtml(s)}"></option>`)
+          .join('');
+      }
+    }
+
+    function setDataset(rawRows, statusLabel, dotColorClass, isDraft = false) {
+      state.records = normalizeRawRows(rawRows);
+      state.hasUnsavedDraft = isDraft;
+      rebuildSongThemes();
 
       // ステータスバー更新
       els.statusText.textContent = statusLabel;
@@ -530,27 +1007,43 @@
       renderAll();
     }
 
-    // 起動時：同階層のExcelファイルを自動fetch（失敗時は内蔵データへフォールバック）
-    async function initDataLoad() {
+    // 起動時：ローカル下書きがあれば優先復元し、無ければ同階層のExcelファイルを自動fetch
+    async function initDataLoad(ignoreDraft = false) {
+      if (!ignoreDraft) {
+        const draft = loadDraftFromLocalStorage();
+        if (draft) {
+          setDataset(draft, 'ブラウザの編集下書きを表示中（管理者モードでExcel出力可能）', 'bg-amber-500', true);
+          return;
+        }
+      }
+
       try {
         if (typeof XLSX === 'undefined') {
           throw new Error('SheetJSが読み込まれていません');
         }
-        const url = `${EXCEL_FILE_PATH}?t=${Date.now()}`;
-        const response = await fetch(url, { cache: 'no-store' });
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}`);
+
+        for (const candidatePath of EXCEL_CANDIDATE_PATHS) {
+          try {
+            const url = `${candidatePath}?t=${Date.now()}`;
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) continue;
+            const arrayBuffer = await response.arrayBuffer();
+            const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+            const rows = parseWorkbookToRows(workbook);
+            if (rows && rows.length > 0) {
+              const cleanName = candidatePath.replace('./', '');
+              setDataset(rows, `Excel自動読込（${cleanName} / 全${rows.length}件）`, 'bg-emerald-500', false);
+              return;
+            }
+          } catch (innerErr) {
+            // 次の候補ファイルへ
+          }
         }
-        const arrayBuffer = await response.arrayBuffer();
-        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
-        const rows = parseWorkbookToRows(workbook);
-        if (!rows || rows.length === 0) {
-          throw new Error('Excelにデータ行がありません');
-        }
-        setDataset(rows, `Excel自動読込（演奏覚書_曲別時系列まとめ.xlsx）`, 'bg-emerald-500');
+
+        throw new Error('同階層のExcelファイルが見つかりませんでした');
       } catch (err) {
-        console.info('Excel自動読込をスキップし、内蔵データを使用します:', err.message);
-        setDataset(FALLBACK_DATA, '内蔵データ表示中（GitHub公開時にExcelを自動読込します）', 'bg-brass');
+        console.info('Excel自動読込をスキップし、内蔵小節データを使用します:', err.message);
+        setDataset(FALLBACK_DATA, `内蔵データ表示中（小節別・全${FALLBACK_DATA.length}件）`, 'bg-brass', false);
       }
     }
 
@@ -566,16 +1059,16 @@
           const workbook = XLSX.read(data, { type: 'array' });
           const rows = parseWorkbookToRows(workbook);
           if (!rows || rows.length === 0) {
-            showToast('Excelからデータを読み込めませんでした（列名：曲名・日付・内容）');
+            showToast('Excelからデータを読み込めませんでした（列名：曲名・小節・内容）');
             return;
           }
-          setDataset(rows, `手元Excelプレビュー（${file.name}）`, 'bg-sky-500');
+          clearDraftFromLocalStorage();
+          setDataset(rows, `手元Excel読込（${file.name}）`, 'bg-sky-500', false);
           showToast(`「${file.name}」を読み込みました（全${state.records.length}件）`);
         } catch (err) {
           console.error(err);
           showToast('Excelファイルの解析に失敗しました');
         } finally {
-          // 同じファイルを再選択できるようリセット
           els.excelFileInput.value = '';
         }
       };
@@ -586,20 +1079,53 @@
       reader.readAsArrayBuffer(file);
     }
 
+    // 管理者機能：編集・非表示反映済みの最新Excelファイルをダウンロード書き出し
+    function exportUpdatedExcel() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          showToast('Excel書き出しライブラリが読み込まれていません');
+          return;
+        }
+        // 非表示（hidden === true）のメモを除外し、小節ベースの3列形式で出力
+        const visibleRecords = state.records.filter(r => !r.hidden);
+        if (visibleRecords.length === 0) {
+          showToast('出力対象の表示メモが0件のためダウンロードを中止しました');
+          return;
+        }
+
+        const exportRows = visibleRecords.map(r => ({
+          '曲名': r.song,
+          '小節': r.measure,
+          '内容': r.content
+        }));
+
+        const worksheet = XLSX.utils.json_to_sheet(exportRows, {
+          header: ['曲名', '小節', '内容']
+        });
+
+        // 見やすいように列幅を設定
+        worksheet['!cols'] = [
+          { wch: 30 }, // 曲名
+          { wch: 22 }, // 小節
+          { wch: 85 }  // 内容
+        ];
+
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, '演奏覚書まとめ');
+
+        XLSX.writeFile(workbook, '演奏覚書_曲別時系列まとめ.xlsx');
+        showToast(`最新Excelを書き出しました（公開対象：${visibleRecords.length}件）`);
+      } catch (err) {
+        console.error('Excel書き出しエラー:', err);
+        showToast('Excelファイルの書き出しに失敗しました');
+      }
+    }
+
     /**
      * =========================================================================
-     * 5. スマート整形（日付分離・見出し抽出・音楽記号装飾・安全な検索ハイライト）
+     * 5. スマート整形（見出し抽出・末尾練習日付タグ分離・音楽記号装飾・ハイライト）
      * =========================================================================
      */
-
-    // 日付文字列「9/17 (4336.jpg)」をメイン日付とカッコ内サブタグに分離
-    function parseDateField(dateStr) {
-      const match = dateStr.match(/^(.+?)\s*[（(]([^）)]+)[）)]\s*$/);
-      if (match) {
-        return { main: match[1].trim(), sub: match[2].trim() };
-      }
-      return { main: dateStr, sub: '' };
-    }
 
     // 内容テキストから1行目の【見出し】と箇条書きリストを抽出
     function parseContentLines(contentStr) {
@@ -617,6 +1143,15 @@
       return { heading, items };
     }
 
+    // 箇条書き末尾の練習日メモ参照（例：「（9/21 4339.jpg）」や「（時期不明 4373.jpg）」）を分離
+    function extractTrailingRefTag(lineText) {
+      const match = lineText.match(/^(.*?)\s*[（(]((?:[0-9]{1,2}\/[0-9]{1,2}|[0-9]{1,2}月[上中下]旬|時期不明)[^）)]*)[）)]\s*$/);
+      if (match) {
+        return { mainText: match[1].trim(), refTag: match[2].trim() };
+      }
+      return { mainText: lineText, refTag: '' };
+    }
+
     // プレーンテキストに対して検索キーワードのハイライトのみを安全に適用
     function applySearchHighlight(plainText, terms) {
       if (!terms || terms.length === 0) {
@@ -625,7 +1160,6 @@
       const pattern = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
       const parts = plainText.split(pattern);
       return parts.map((part, idx) => {
-        // splitのキャプチャグループは奇数インデックスにマッチ結果が入る
         if (idx % 2 === 1) {
           return `<mark class="bg-brassLight/75 text-navy font-semibold px-0.5 rounded-sm">${escapeHtml(part)}</mark>`;
         }
@@ -635,13 +1169,9 @@
 
     /**
      * 本文テキストを「練習番号」「強弱記号」「音符記号」「通常テキスト」にトークン化し、
-     * HTMLタグと検索ハイライトが絶対に競合しないようにレンダリングする。
+     * HTMLタグと検索ハイライトが競合しないようにレンダリングする。
      */
     function formatMusicalText(text, searchTerms) {
-      // 優先順位付きトークン正規表現：
-      // 1) 練習番号: [A], [B], [外] など
-      // 2) 音符記号: ♩. / ♩ / ♪ / ♫ / ♬
-      // 3) 強弱記号: pp, ff, mp, mf, fp, sfz, または単独の p / f（英字の途中を誤爆させない境界条件）
       const tokenRegex = /(\[[A-Za-z0-9外]+\])|(♩\.?|♪|♫|♬)|((?<![A-Za-z0-9])(?:ppp|fff|pp|ff|mp|mf|sfz|fp|[pf])(?![A-Za-z0-9]))/g;
 
       let result = '';
@@ -649,7 +1179,6 @@
       let match;
 
       while ((match = tokenRegex.exec(text)) !== null) {
-        // マッチ前の通常テキスト
         if (match.index > lastIndex) {
           const plainSegment = text.slice(lastIndex, match.index);
           result += applySearchHighlight(plainSegment, searchTerms);
@@ -659,20 +1188,16 @@
         const highlightedInner = applySearchHighlight(fullMatch, searchTerms);
 
         if (rehearsalMark) {
-          // 練習番号バッジ [A], [B] 等
           result += `<span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-navy text-brassLight font-bold text-[0.85em] leading-none tracking-wide align-baseline shadow-sm">${highlightedInner}</span>`;
         } else if (noteSymbol) {
-          // 音符記号
           result += `<span class="inline-block text-burgundy font-bold mx-0.5">${highlightedInner}</span>`;
         } else if (dynamicMark) {
-          // 強弱記号（楽譜風の斜体セリフ体）
           result += `<span class="inline-flex items-center px-1 py-0.5 mx-0.5 rounded bg-brass/20 text-burgundy font-serif italic font-bold text-[0.95em] leading-none">${highlightedInner}</span>`;
         }
 
         lastIndex = tokenRegex.lastIndex;
       }
 
-      // 残りの通常テキスト
       if (lastIndex < text.length) {
         result += applySearchHighlight(text.slice(lastIndex), searchTerms);
       }
@@ -696,6 +1221,11 @@
       const terms = getSearchTerms().map(t => t.toLowerCase());
 
       let list = state.records.filter(item => {
+        if (item.hidden) {
+          if (!state.isAdmin || !state.showHiddenInAdmin) {
+            return false;
+          }
+        }
         if (state.selectedSong !== 'ALL' && item.song !== state.selectedSong) {
           return false;
         }
@@ -703,13 +1233,13 @@
           return false;
         }
         if (terms.length > 0) {
-          const haystack = `${item.song} ${item.date} ${item.content}`.toLowerCase();
+          const haystack = `${item.song} ${item.measure} ${item.content}`.toLowerCase();
           return terms.every(term => haystack.includes(term));
         }
         return true;
       });
 
-      // 並び順の適用
+      // 並び順の適用（小節順＝楽譜順 / 逆順＝後半から）
       if (state.sortOrder === 'desc') {
         list = [...list].reverse();
       }
@@ -719,9 +1249,10 @@
 
     // 曲別ピル型タブの描画
     function renderSongTabs() {
-      const totalCount = state.records.length;
+      const countableRecords = state.records.filter(r => !r.hidden || (state.isAdmin && state.showHiddenInAdmin));
+      const totalCount = countableRecords.length;
       const countsBySong = {};
-      state.records.forEach(r => {
+      countableRecords.forEach(r => {
         countsBySong[r.song] = (countsBySong[r.song] || 0) + 1;
       });
 
@@ -760,16 +1291,71 @@
       }).join('');
     }
 
-    // コントロールボタンの表示同期
+    // 小節・練習番号クイックジャンプバーの描画
+    function renderMeasureJumpBar(filteredRecords) {
+      if (!filteredRecords || filteredRecords.length === 0) {
+        els.measureJumpWrapper.classList.add('hidden');
+        return;
+      }
+
+      els.measureJumpWrapper.classList.remove('hidden');
+      els.jumpSongHint.textContent = state.selectedSong === 'ALL'
+        ? `（全曲・${filteredRecords.length}箇所）`
+        : `（${filteredRecords.length}箇所）`;
+
+      if (state.jumpExpanded) {
+        els.measureJumpContainer.className = 'flex flex-wrap items-center gap-1.5 max-h-36 overflow-y-auto pt-0.5';
+        els.toggleJumpExpandBtn.textContent = '閉じる ▴';
+      } else {
+        els.measureJumpContainer.className = 'flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5';
+        els.toggleJumpExpandBtn.textContent = '一覧展開 ▾';
+      }
+
+      els.measureJumpContainer.innerHTML = filteredRecords.map(item => {
+        const isRehearsalMark = /^\[.+\]/.test(item.measure) || /全般|冒頭|ラスト|Crossover/.test(item.measure);
+        const chipStyle = isRehearsalMark
+          ? 'bg-navy text-brassLight border-navy font-bold'
+          : 'bg-white text-navy border-brass/35 hover:border-brass font-medium';
+        const songPrefix = state.selectedSong === 'ALL'
+          ? `<span class="opacity-65 text-[10px] mr-1">${escapeHtml(item.song.slice(0, 4))}…</span>`
+          : '';
+
+        return `
+          <button
+            type="button"
+            data-jump-target="card-${escapeHtml(item.id)}"
+            class="measure-jump-chip inline-flex items-center px-2.5 py-1 rounded-lg border text-xs whitespace-nowrap transition active:scale-95 shrink-0 shadow-2xs ${chipStyle}"
+          >
+            ${songPrefix}<span>${escapeHtml(item.measure)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // コントロールボタン＆管理者UIの表示同期
     function renderControlsState() {
+      // 管理者モードUI表示切替
+      els.openAdminModalBtn.classList.toggle('hidden', state.isAdmin);
+      els.adminHeaderActiveGroup.classList.toggle('hidden', !state.isAdmin);
+      els.adminHeaderActiveGroup.classList.toggle('inline-flex', state.isAdmin);
+      els.adminControlBar.classList.toggle('hidden', !state.isAdmin);
+
+      if (state.isAdmin) {
+        const hiddenCount = state.records.filter(r => r.hidden).length;
+        els.hiddenCountText.textContent = hiddenCount;
+        els.showHiddenToggle.checked = state.showHiddenInAdmin;
+        els.unsavedDraftBadge.classList.toggle('hidden', !state.hasUnsavedDraft);
+      }
+
       // 検索クリアボタン
       els.clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
 
       // 並び順
-      els.sortLabel.textContent = state.sortOrder === 'asc' ? '時系列順' : '新しい順';
+      els.sortLabel.textContent = state.sortOrder === 'asc' ? '小節順（楽譜順）' : '逆順（後半から）';
 
       // お気に入りフィルター
-      const validFavCount = state.records.filter(r => state.favorites.has(r.id)).length;
+      const visibleSet = state.records.filter(r => !r.hidden || (state.isAdmin && state.showHiddenInAdmin));
+      const validFavCount = visibleSet.filter(r => state.favorites.has(r.id)).length;
       els.favCountBadge.textContent = validFavCount;
       els.favFilterBtn.setAttribute('aria-pressed', String(state.onlyFavorites));
       if (state.onlyFavorites) {
@@ -798,11 +1384,13 @@
     }
 
     // カード一覧の描画
-    function renderCards() {
-      const filtered = getFilteredRecords();
+    function renderCards(filtered) {
       const searchTerms = getSearchTerms();
+      const totalPoolCount = state.isAdmin
+        ? state.records.length
+        : state.records.filter(r => !r.hidden).length;
 
-      els.countSummary.textContent = `表示：${filtered.length} / ${state.records.length} 件`;
+      els.countSummary.textContent = `表示：${filtered.length} / ${totalPoolCount} 件`;
 
       if (filtered.length === 0) {
         els.cardsContainer.innerHTML = '';
@@ -819,12 +1407,11 @@
       els.cardsContainer.innerHTML = filtered.map(item => {
         const theme = state.songThemeMap[item.song] || SONG_THEMES[0];
         const isFav = state.favorites.has(item.id);
-        const { main: dateMain, sub: dateSub } = parseDateField(item.date);
+        const isHiddenItem = Boolean(item.hidden);
         const { heading, items } = parseContentLines(item.content);
 
         const songHtml = applySearchHighlight(item.song, searchTerms);
-        const dateMainHtml = applySearchHighlight(dateMain, searchTerms);
-        const dateSubHtml = dateSub ? applySearchHighlight(dateSub, searchTerms) : '';
+        const measureHtml = applySearchHighlight(item.measure, searchTerms);
 
         const headingHtml = heading
           ? `
@@ -836,35 +1423,89 @@
 
         const listHtml = items.length > 0
           ? `
-            <ul class="space-y-2 ${bodySizeClass} text-ink">
-              ${items.map(line => `
-                <li class="flex items-start gap-2.5">
-                  <span class="text-brassDark font-serif mt-0.5 select-none shrink-0" aria-hidden="true">♪</span>
-                  <span class="flex-1 break-words">${formatMusicalText(line, searchTerms)}</span>
-                </li>
-              `).join('')}
+            <ul class="space-y-2.5 ${bodySizeClass} text-ink">
+              ${items.map(line => {
+                const { mainText, refTag } = extractTrailingRefTag(line);
+                const refHtml = refTag
+                  ? `<span class="inline-flex items-center ml-1.5 px-1.5 py-0.5 rounded bg-paperDark text-inkMuted/80 border border-brass/20 text-[11px] font-normal align-baseline">${applySearchHighlight(refTag, searchTerms)}</span>`
+                  : '';
+                return `
+                  <li class="flex items-start gap-2.5">
+                    <span class="text-brassDark font-serif mt-0.5 select-none shrink-0" aria-hidden="true">♪</span>
+                    <span class="flex-1 break-words">${formatMusicalText(mainText, searchTerms)}${refHtml}</span>
+                  </li>
+                `;
+              }).join('')}
             </ul>
           `
           : '';
 
+        // 管理者モード用操作バー（編集・非表示切替・削除）
+        const adminToolbarHtml = state.isAdmin
+          ? `
+            <div class="mb-3 pb-2.5 border-b border-dashed border-burgundy/30 flex flex-wrap items-center justify-between gap-2 bg-burgundy/5 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-2.5">
+              <div class="flex items-center gap-2">
+                ${isHiddenItem
+                  ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-burgundy text-white text-[11px] font-bold">🙈 非表示中（部員には見えません）</span>`
+                  : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-700/15 text-emerald-900 text-[11px] font-bold">👁 公開中</span>`
+                }
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-admin-edit="${escapeHtml(item.id)}"
+                  class="admin-edit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-navy hover:bg-navyLight text-brassLight text-xs font-bold transition active:scale-95"
+                >
+                  <span>✎ 編集</span>
+                </button>
+                <button
+                  type="button"
+                  data-admin-toggle-hide="${escapeHtml(item.id)}"
+                  class="admin-hide-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-bold transition active:scale-95 ${
+                    isHiddenItem
+                      ? 'bg-emerald-700 hover:bg-emerald-800 text-white border-emerald-800'
+                      : 'bg-white hover:bg-amber-50 text-amber-900 border-amber-400'
+                  }"
+                >
+                  <span>${isHiddenItem ? '👁 再表示する' : '🙈 非表示にする'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-admin-delete="${escapeHtml(item.id)}"
+                  class="admin-delete-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-burgundy text-burgundy hover:text-white border border-burgundy/40 text-xs font-bold transition active:scale-95"
+                  title="このメモを完全に削除"
+                >
+                  <span>🗑 削除</span>
+                </button>
+              </div>
+            </div>
+          `
+          : '';
+
+        const hiddenCardStyle = isHiddenItem
+          ? 'opacity-65 bg-stone-100/90 border-dashed border-burgundy/50'
+          : 'bg-white border-brass/20';
+
         return `
-          <article class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-brass/20 border-l-4 ${theme.border} overflow-hidden">
+          <article id="card-${escapeHtml(item.id)}" class="measure-card-target ${hiddenCardStyle} rounded-2xl shadow-sm hover:shadow-md transition-all border border-l-4 ${theme.border} overflow-hidden">
             <div class="p-4 sm:p-5">
-              <!-- カード上部メタ情報：曲名タグ・日付バッジ・お気に入り★ -->
-              <div class="flex items-start justify-between gap-3 mb-3.5 pb-2.5 border-b border-paperDark">
+              ${adminToolbarHtml}
+
+              <!-- カード上部メタ情報：小節・練習番号ボックス ＆ 曲名タグ ＆ お気に入り★ -->
+              <div class="flex items-start justify-between gap-3 mb-3.5 pb-3 border-b border-paperDark">
                 <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <!-- 小節・練習番号バッジ（楽譜の練習番号枠デザイン） -->
+                  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-navy text-brassLight border-2 border-brass/80 text-xs sm:text-sm font-bold tracking-wide shadow-2xs">
+                    <span class="text-brass text-xs">𝄞</span>
+                    <span>${measureHtml}</span>
+                  </span>
+
+                  <!-- 曲名バッジ -->
                   <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${theme.badgeBg} ${theme.badgeText}">
                     <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
                     <span>${songHtml}</span>
                   </span>
-                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-paperDark text-navy text-xs font-bold tracking-wide">
-                    ${dateMainHtml}
-                  </span>
-                  ${dateSub ? `
-                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-paper text-inkMuted/80 border border-brass/20 text-[11px]">
-                      ${dateSubHtml}
-                    </span>
-                  ` : ''}
                 </div>
 
                 <button
@@ -877,7 +1518,7 @@
                       ? 'text-brass bg-brass/10 hover:bg-brass/20'
                       : 'text-inkMuted/40 hover:text-brass hover:bg-paperDark'
                   }"
-                  title="${isFav ? 'ピン留めを解除' : '大事なメモをピン留め'}"
+                  title="${isFav ? 'ピン留めを解除' : '大事な小節メモをピン留め'}"
                 >
                   ${isFav ? '★' : '☆'}
                 </button>
@@ -895,80 +1536,320 @@
     }
 
     function renderAll() {
+      const filtered = getFilteredRecords();
       renderSongTabs();
+      renderMeasureJumpBar(filtered);
       renderControlsState();
-      renderCards();
+      renderCards(filtered);
     }
 
     /**
      * =========================================================================
-     * 7. イベントリスナー登録
+     * 7. 管理者編集モーダル操作＆イベントリスナー登録
      * =========================================================================
      */
+    function openNoteEditor(recordId = '') {
+      if (recordId) {
+        const target = state.records.find(r => r.id === recordId);
+        if (!target) return;
+        els.noteEditorTitle.textContent = '小節メモの編集';
+        els.editRecordId.value = target.id;
+        els.editSongInput.value = target.song;
+        els.editMeasureInput.value = target.measure;
+        els.editContentInput.value = target.content;
+        els.editHiddenCheckbox.checked = Boolean(target.hidden);
+      } else {
+        els.noteEditorTitle.textContent = '新規小節メモの追加';
+        els.editRecordId.value = '';
+        els.editSongInput.value = state.selectedSong !== 'ALL' ? state.selectedSong : (state.songs[0] || '');
+        els.editMeasureInput.value = '';
+        els.editContentInput.value = '・';
+        els.editHiddenCheckbox.checked = false;
+      }
+      openModal(els.noteEditorModal);
+      setTimeout(() => (recordId ? els.editContentInput.focus() : els.editMeasureInput.focus()), 50);
+    }
+
     function bindEvents() {
       // 曲別タブクリック（イベント委譲）
       els.songTabsContainer.addEventListener('click', (e) => {
         const btn = e.target.closest('.song-tab-btn');
         if (!btn) return;
-        state.selectedSong = btn.dataset.songKey;
-        renderSongTabs();
-        renderCards();
+        state.selectedSong = btn.dataset.songKey || 'ALL';
+        renderAll();
+      });
+
+      // 小節・練習番号クイックジャンプバー展開トグル
+      els.toggleJumpExpandBtn.addEventListener('click', () => {
+        state.jumpExpanded = !state.jumpExpanded;
+        renderMeasureJumpBar(getFilteredRecords());
+      });
+
+      // 小節・練習番号チップクリック → 該当カードへスムーズスクロール＆ハイライト
+      els.measureJumpContainer.addEventListener('click', (e) => {
+        const chip = e.target.closest('.measure-jump-chip');
+        if (!chip) return;
+        const targetId = chip.dataset.jumpTarget;
+        const cardEl = document.getElementById(targetId);
+        if (cardEl) {
+          cardEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          cardEl.classList.add('ring-4', 'ring-brass/60');
+          setTimeout(() => {
+            cardEl.classList.remove('ring-4', 'ring-brass/60');
+          }, 1400);
+        }
       });
 
       // リアルタイム検索
       els.searchInput.addEventListener('input', (e) => {
         state.searchQuery = e.target.value;
-        renderControlsState();
-        renderCards();
+        renderAll();
       });
 
-      // 検索クリア
+      // 検索クリアボタン
       els.clearSearchBtn.addEventListener('click', () => {
         state.searchQuery = '';
         els.searchInput.value = '';
+        renderAll();
         els.searchInput.focus();
-        renderControlsState();
-        renderCards();
       });
 
-      // 並び順切り替え
+      // 並び順トグル
       els.sortToggleBtn.addEventListener('click', () => {
         state.sortOrder = state.sortOrder === 'asc' ? 'desc' : 'asc';
-        renderControlsState();
-        renderCards();
+        renderAll();
+        showToast(state.sortOrder === 'asc' ? '小節順（楽譜順）に並べ替えました' : '逆順（後半から）に並べ替えました');
       });
 
-      // ★のみフィルター
+      // ★お気に入りのみフィルター
       els.favFilterBtn.addEventListener('click', () => {
         state.onlyFavorites = !state.onlyFavorites;
-        renderControlsState();
-        renderCards();
+        renderAll();
       });
 
-      // 文字サイズ切り替え
+      // 文字サイズトグル
       els.fontSizeToggleBtn.addEventListener('click', () => {
         state.fontSize = state.fontSize === 'normal' ? 'large' : 'normal';
         saveFontSize();
-        renderControlsState();
-        renderCards();
-        showToast(state.fontSize === 'large' ? '文字サイズを「大」にしました（譜面台モード）' : '文字サイズを「標準」に戻しました');
+        renderAll();
+        showToast(state.fontSize === 'large' ? '文字サイズを「大（譜面台モード）」にしました' : '文字サイズを「標準」に戻しました');
       });
 
-      // カードのお気に入り★トグル（イベント委譲）
+      // カード内の各種ボタンクリック（お気に入り★ ＆ 管理者モードの編集・非表示・削除）
       els.cardsContainer.addEventListener('click', (e) => {
-        const btn = e.target.closest('.fav-toggle-btn');
-        if (!btn) return;
-        const id = btn.dataset.favId;
-        if (state.favorites.has(id)) {
-          state.favorites.delete(id);
-          showToast('お気に入りから外しました');
-        } else {
-          state.favorites.add(id);
-          showToast('お気に入りにピン留めしました ★');
+        // 1) お気に入りトグル
+        const favBtn = e.target.closest('.fav-toggle-btn');
+        if (favBtn) {
+          const id = favBtn.dataset.favId;
+          if (state.favorites.has(id)) {
+            state.favorites.delete(id);
+            showToast('お気に入りから外しました');
+          } else {
+            state.favorites.add(id);
+            showToast('お気に入りにピン留めしました ★');
+          }
+          saveFavorites();
+          renderControlsState();
+          renderCards(getFilteredRecords());
+          return;
         }
-        saveFavorites();
-        renderControlsState();
-        renderCards();
+
+        // 2) 管理者：編集ボタン
+        const editBtn = e.target.closest('.admin-edit-btn');
+        if (editBtn && state.isAdmin) {
+          openNoteEditor(editBtn.dataset.adminEdit);
+          return;
+        }
+
+        // 3) 管理者：非表示/再表示トグルボタン
+        const hideBtn = e.target.closest('.admin-hide-btn');
+        if (hideBtn && state.isAdmin) {
+          const id = hideBtn.dataset.adminToggleHide;
+          const target = state.records.find(r => r.id === id);
+          if (target) {
+            target.hidden = !target.hidden;
+            saveDraftToLocalStorage();
+            renderAll();
+            showToast(target.hidden ? 'メモを非表示にしました（部員画面から除外されます）' : 'メモを再表示しました');
+          }
+          return;
+        }
+
+        // 4) 管理者：削除ボタン
+        const delBtn = e.target.closest('.admin-delete-btn');
+        if (delBtn && state.isAdmin) {
+          const id = delBtn.dataset.adminDelete;
+          const target = state.records.find(r => r.id === id);
+          if (target) {
+            openConfirmDialog(
+              '小節メモの完全削除',
+              `「${target.song} / ${target.measure}」のメモを完全に削除しますか？（一時的に隠したいだけの場合は「非表示にする」がおすすめです）`,
+              () => {
+                state.records = state.records.filter(r => r.id !== id);
+                rebuildSongThemes();
+                saveDraftToLocalStorage();
+                renderAll();
+                showToast('メモを削除しました');
+              }
+            );
+          }
+        }
+      });
+
+      // 管理者モード起動ボタン → パスワード認証モーダル
+      els.openAdminModalBtn.addEventListener('click', () => {
+        els.adminPasswordInput.value = '';
+        els.adminAuthError.classList.add('hidden');
+        openModal(els.adminAuthModal);
+        setTimeout(() => els.adminPasswordInput.focus(), 50);
+      });
+
+      // 管理者パスワード認証フォーム送信
+      els.adminAuthForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const entered = els.adminPasswordInput.value;
+        if (entered === getCurrentAdminPassword()) {
+          state.isAdmin = true;
+          closeModal(els.adminAuthModal);
+          renderAll();
+          showToast('管理者モードに切り替えました 🔓');
+        } else {
+          els.adminAuthError.classList.remove('hidden');
+          els.adminPasswordInput.select();
+        }
+      });
+
+      // 管理者モード終了ボタン
+      els.exitAdminBtn.addEventListener('click', () => {
+        state.isAdmin = false;
+        renderAll();
+        showToast('管理者モードを終了しました（通常の部員表示に戻りました）');
+      });
+
+      // 管理者バー：新規メモ追加
+      els.addNewNoteBtn.addEventListener('click', () => {
+        openNoteEditor('');
+      });
+
+      // 管理者バー：最新Excelをダウンロード
+      els.exportExcelBtn.addEventListener('click', exportUpdatedExcel);
+
+      // 管理者バー：非表示メモも表示トグル
+      els.showHiddenToggle.addEventListener('change', (e) => {
+        state.showHiddenInAdmin = e.target.checked;
+        renderAll();
+      });
+
+      // 管理者バー：下書きリセット
+      els.resetDraftBtn.addEventListener('click', () => {
+        openConfirmDialog(
+          '編集内容のリセット',
+          'ブラウザに保存されている編集・非表示の変更を破棄し、元のExcel（または内蔵データ）の状態に戻しますか？',
+          () => {
+            clearDraftFromLocalStorage();
+            initDataLoad(true);
+            showToast('元のデータ状態にリセットしました');
+          }
+        );
+      });
+
+      // 管理者バー：パスワード変更モーダル
+      els.openChangePassModalBtn.addEventListener('click', () => {
+        els.newAdminPassInput.value = '';
+        openModal(els.changePassModal);
+        setTimeout(() => els.newAdminPassInput.focus(), 50);
+      });
+
+      els.changePassForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nextPass = els.newAdminPassInput.value.trim();
+        if (nextPass.length < 4) return;
+        try {
+          localStorage.setItem(STORAGE_KEY_ADMIN_PASS, nextPass);
+          closeModal(els.changePassModal);
+          showToast('新しい管理者パスワードを保存しました 🔑');
+        } catch (err) {
+          showToast('パスワードの保存に失敗しました');
+        }
+      });
+
+      // メモ編集・追加フォーム保存
+      els.noteEditorForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = els.editRecordId.value;
+        const song = els.editSongInput.value.trim() || 'その他のメモ';
+        const measure = els.editMeasureInput.value.trim() || '小節指定なし';
+        const content = els.editContentInput.value.replace(/\r\n/g, '\n').trim();
+        const hidden = els.editHiddenCheckbox.checked;
+
+        if (!content) return;
+
+        if (id) {
+          const target = state.records.find(r => r.id === id);
+          if (target) {
+            target.song = song;
+            target.measure = measure;
+            target.content = content;
+            target.hidden = hidden;
+          }
+          showToast('小節メモの編集内容を保存しました');
+        } else {
+          const newId = `note_custom_${Date.now().toString(36)}`;
+          state.records.push({
+            id: newId,
+            originalIndex: state.records.length,
+            song,
+            measure,
+            content,
+            hidden
+          });
+          showToast('新しい小節メモを追加しました');
+        }
+
+        rebuildSongThemes();
+        saveDraftToLocalStorage();
+        closeModal(els.noteEditorModal);
+        renderAll();
+      });
+
+      // 編集テキストエリアに「・」を挿入する補助ボタン
+      els.insertBulletBtn.addEventListener('click', () => {
+        const ta = els.editContentInput;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const prefix = start > 0 && ta.value[start - 1] !== '\n' ? '\n・' : '・';
+        ta.value = ta.value.slice(0, start) + prefix + ta.value.slice(end);
+        ta.selectionStart = ta.selectionEnd = start + prefix.length;
+        ta.focus();
+      });
+
+      // 確認ダイアログOK実行
+      els.confirmDialogOkBtn.addEventListener('click', () => {
+        closeModal(els.confirmDialogModal);
+        if (typeof state.pendingConfirmAction === 'function') {
+          state.pendingConfirmAction();
+          state.pendingConfirmAction = null;
+        }
+      });
+
+      // 共通モーダル閉じるボタン＆背景クリック＆ESCキー
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-close-modal');
+          closeModal(document.getElementById(targetId));
+        });
+      });
+
+      [els.adminAuthModal, els.noteEditorModal, els.confirmDialogModal, els.changePassModal].forEach(modal => {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal(modal);
+        });
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          [els.adminAuthModal, els.noteEditorModal, els.confirmDialogModal, els.changePassModal].forEach(closeModal);
+        }
       });
 
       // フィルター全リセット
