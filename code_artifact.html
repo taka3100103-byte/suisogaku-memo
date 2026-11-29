@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>演奏覚書アーカイブ | 吹奏楽部 練習メモ共有</title>
+
+  <!-- Google Fonts: Shippori Mincho (見出し) & Noto Sans JP (本文) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Shippori+Mincho:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#faf7f2',
+            paperDark: '#f2ece1',
+            navy: '#1b263b',
+            navyLight: '#283855',
+            brass: '#d4af37',
+            brassLight: '#ecd382',
+            brassDark: '#a68523',
+            burgundy: '#8c2f39',
+            ink: '#2b2623',
+            inkMuted: '#635b54'
+          },
+          fontFamily: {
+            serif: ['"Shippori Mincho"', 'serif'],
+            sans: ['"Noto Sans JP"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- SheetJS (xlsx) CDN for parsing Excel files directly in browser -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* 横スクロールタブのスクロールバーをすっきり隠す */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased min-h-screen flex flex-col selection:bg-brass/30 selection:text-navy">
+
+  <!-- ヘッダー（コンサートホール＆五線譜モチーフ） -->
+  <header class="relative bg-navy text-paper overflow-hidden shadow-lg border-b-4 border-brass">
+    <!-- 背景の五線譜・ト音記号・音符の装飾SVG -->
+    <div class="absolute inset-0 pointer-events-none opacity-15" aria-hidden="true">
+      <svg class="w-full h-full" viewBox="0 0 1200 220" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <!-- 五線譜 -->
+        <g stroke="#d4af37" stroke-width="1.2" fill="none">
+          <path d="M-20 65 Q 300 45, 600 65 T 1220 65" />
+          <path d="M-20 80 Q 300 60, 600 80 T 1220 80" />
+          <path d="M-20 95 Q 300 75, 600 95 T 1220 95" />
+          <path d="M-20 110 Q 300 90, 600 110 T 1220 110" />
+          <path d="M-20 125 Q 300 105, 600 125 T 1220 125" />
+        </g>
+        <!-- ト音記号・音符シルエット -->
+        <text x="35" y="138" font-size="115" fill="#d4af37" font-family="serif" opacity="0.85">𝄞</text>
+        <text x="230" y="92" font-size="44" fill="#ecd382" font-family="serif" opacity="0.7">♪</text>
+        <text x="460" y="122" font-size="52" fill="#d4af37" font-family="serif" opacity="0.6">♫</text>
+        <text x="740" y="88" font-size="40" fill="#ecd382" font-family="serif" opacity="0.65">♩</text>
+        <text x="960" y="116" font-size="56" fill="#d4af37" font-family="serif" opacity="0.7">♫</text>
+        <text x="1110" y="95" font-size="46" fill="#ecd382" font-family="serif" opacity="0.6">♪</text>
+      </svg>
+    </div>
+
+    <div class="relative max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 text-brassLight text-xs sm:text-sm tracking-widest uppercase mb-1.5 font-serif">
+            <span>𝄞</span>
+            <span>Wind Ensemble Practice Notes</span>
+            <span>♪</span>
+          </div>
+          <h1 class="font-serif text-2xl sm:text-3xl md:text-4xl font-bold tracking-wide text-white flex items-center gap-2.5">
+            <span>演奏覚書アーカイブ</span>
+          </h1>
+          <p class="text-paper/80 text-xs sm:text-sm mt-1.5 leading-relaxed">
+            合奏の気づき・表現・リズムの要点をいつでも手元で確認
+          </p>
+        </div>
+
+        <!-- ヘッダーアクション：手元Excelテスト読込 -->
+        <div class="flex items-center gap-2 self-start sm:self-end">
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="hidden" aria-label="Excelファイルを選択">
+          <button
+            id="uploadExcelBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navyLight/90 hover:bg-brass/20 border border-brass/50 text-brassLight text-xs sm:text-sm font-medium transition active:scale-95 shadow-sm"
+            title="手元のExcelファイルを選択して表示をプレビューします"
+          >
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Excelテスト読込</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ステータスバー（データソース状態・件数表示） -->
+  <div class="bg-paperDark/90 border-b border-brass/25 text-xs text-inkMuted">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-brass shrink-0"></span>
+        <span id="statusText" class="truncate font-medium">データ読み込み中...</span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <span id="countSummary" class="font-medium text-navy">表示：0 / 0 件</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 操作コントロールエリア（スクロール時に上部固定） -->
+  <section class="sticky top-0 z-30 bg-paper/95 backdrop-blur-md border-b border-brass/20 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+
+      <!-- 曲別ピル型タブ（動的生成・スマホ横スクロール対応） -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="songTabsContainer" role="tablist" aria-label="曲名フィルター">
+        <!-- JSで動的生成 -->
+      </div>
+
+      <!-- 検索バー ＆ 各種トグル -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <!-- リアルタイム検索入力 -->
+        <div class="relative flex-1">
+          <span class="absolute inset-y-0 left-3.5 flex items-center text-inkMuted pointer-events-none">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </span>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="キーワード検索（例：アウフタクト、3連符、[C]、ff）"
+            class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-white border border-brass/35 focus:border-brass focus:ring-2 focus:ring-brass/25 outline-none text-sm text-ink placeholder:text-inkMuted/70 transition"
+            aria-label="覚書を検索"
+          >
+          <button
+            id="clearSearchBtn"
+            type="button"
+            class="hidden absolute inset-y-0 right-2.5 my-auto w-7 h-7 rounded-full hover:bg-paperDark text-inkMuted hover:text-ink flex items-center justify-center transition"
+            aria-label="検索をクリア"
+            title="クリア"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- ツールボタン群：並び順・★のみ・文字サイズ -->
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
+          <!-- 並び順切り替え -->
+          <button
+            id="sortToggleBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            title="並び順を切り替え"
+          >
+            <svg class="w-4 h-4 text-brassDark shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+            </svg>
+            <span id="sortLabel">時系列順</span>
+          </button>
+
+          <!-- ★お気に入りのみフィルター -->
+          <button
+            id="favFilterBtn"
+            type="button"
+            aria-pressed="false"
+            class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            title="お気に入り（ピン留め）のみ表示"
+          >
+            <span id="favFilterStar" class="text-base leading-none text-brass">☆</span>
+            <span>★のみ</span>
+            <span id="favCountBadge" class="px-1.5 py-0.5 rounded-full bg-paperDark text-inkMuted text-[11px] font-bold">0</span>
+          </button>
+
+          <!-- 文字サイズ切り替え（譜面台タブレット対応） -->
+          <button
+            id="fontSizeToggleBtn"
+            type="button"
+            class="inline-flex items-center gap-1 px-3 py-2.5 rounded-xl bg-white border border-brass/35 hover:border-brass text-xs sm:text-sm font-medium text-navy whitespace-nowrap transition active:scale-95"
+            title="文字サイズを切り替え（譜面台閲覧用）"
+          >
+            <span class="text-brassDark font-serif font-bold">Aa</span>
+            <span id="fontSizeLabel">標準</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- メインコンテンツ：覚書カードリスト -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- カード一覧コンテナ -->
+    <div id="cardsContainer" class="space-y-4 sm:space-y-5">
+      <!-- JSで動的レンダリング -->
+    </div>
+
+    <!-- 検索・フィルター0件時の空状態 -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 bg-white/70 rounded-2xl border border-dashed border-brass/40">
+      <div class="text-4xl text-brass mb-3 font-serif">𝄞</div>
+      <p class="font-serif text-lg font-bold text-navy mb-1">該当する演奏覚書が見つかりませんでした</p>
+      <p class="text-sm text-inkMuted mb-5">検索キーワードや曲・お気に入りフィルターを変更してお試しください。</p>
+      <button
+        id="resetFiltersBtn"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-sm font-medium hover:bg-navyLight transition active:scale-95"
+      >
+        <span>条件をすべてリセット</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="mt-auto bg-navy text-paper/80 border-t-2 border-brass/60 py-6">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2 font-serif tracking-wide">
+        <span class="text-brass text-base">♫</span>
+        <span>吹奏楽部 演奏覚書アーカイブ</span>
+      </div>
+      <div class="text-paper/60 text-center sm:text-right">
+        Excel（<code class="text-brassLight">演奏覚書_曲別時系列まとめ.xlsx</code>）を更新してGitHubへ上げると自動で反映されます
+      </div>
+    </div>
+  </footer>
+
+  <!-- トップへ戻るボタン -->
+  <button
+    id="backToTopBtn"
+    type="button"
+    aria-label="ページの先頭へ戻る"
+    class="fixed bottom-5 right-5 z-40 w-12 h-12 rounded-full bg-navy text-brassLight border-2 border-brass shadow-lg flex items-center justify-center opacity-0 pointer-events-none translate-y-3 transition-all duration-300 hover:bg-navyLight active:scale-95"
+  >
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+    </svg>
+  </button>
+
+  <!-- トースト通知（alert() の代わり） -->
+  <div
+    id="toastContainer"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-navy text-white border border-brass/60 shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300 max-w-[90vw]"
+  >
+    <span class="text-brass">♪</span>
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- アプリケーションロジック -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. 内蔵フォールバックデータ（全42件）
+     *    Excelのfetchに失敗した場合（ローカルプレビュー等）に自動表示されます。
+     * =========================================================================
+     */
+    const FALLBACK_DATA = [
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "9/17 (4336.jpg)", "内容": "【楽曲背景・構成】\n・作曲：アルフレッド・リード（1921〜2005.9.17）。アルメニアの民謡を基にした作品。\n・〜小節：『あんずの木』（アルメニア人にとって大切な木）\n・〜小節：『ヤズウズラのうた』（アルメニアによくいる鳥）\n・〜小節：『おーい、僕のナザン』（変拍子曲）\n・〜小節：『アラガツ山』（アルメニアを象徴する山）\n・〜小節：『行け行け』（ロシアに負けるな等の意）"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "9/21 (4339.jpg)", "内容": "【基礎・アルメニアン合奏】\n・小節目：音が足りない（一番下だからものすごく出す、他の人に手伝ってもらえないくらい3倍出す）。32分音符にいかに息をねじ込むか、「ダダダーン」のイメージ。\n・小節目：音をちゃんとピアノ（p）まで下げる。\n・小節目：TpからTbへの主題の追いかけっこ。テヌートには息を入れる。\n・ゆっくりな曲ほど短い音符（16分音符4つ）でカウントする。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/3 (4342.jpg)", "内容": "【基礎・曲合奏】\n・小節：2拍目に出て3拍目につなげる（強調、3拍目は3倍くらい出す）。\n・前：自然と高くなるようにする。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/4 (4346.jpg)", "内容": "【合奏】\n・小節：1拍目の発音。\n・小節：タイを取って練習。思っているより1拍早く入る（6＋5拍子で取っているため遅れて入りがち）。\n・3＋2拍子（後半が2拍）は前に前に進む。\n・前：4分音符テヌートはスピード感を持って吹く。\n・小節：G音のアンブシュアが整わないため、テヌートは息を入れ直すイメージで吹く。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10月上旬 (4349.jpg)", "内容": "【表現・アーティキュレーション】\n・小節：アクセントテヌートは少し短め、しっかり息を入れる。\n・小節：途中で1回やめる、タイを長くしない、ピタ止め（飲み込む）。\n・小節：最後の音を飲み込む。\n・小節：2拍：3拍（よじれ）の区別をつける（は2拍短めで）。\n・・小節：「ダダダダッ！」と吹く。\n・小節：最後の音は短めにする。\n・小節：ただの3連符ではなくクレッシェンドする。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/11 (4355.jpg)", "内容": "【合奏・表現】\n・ファンファーレだけで終わったと思わず、アウフタクトで前へ進める（4・1・2・3のイメージ）。\n・小節：「バンパーン」の音（タイミング重視、息を小さくして表現をなくさない、量＜スピード・タイミング）。\n・〜小節：夕焼けのイメージ。\n・〜小節：発音しっかり。「合衆国 栄え」ではなく「や！」のイメージ。の3つ目のアクセントはきれいに吹く。\n・、〜小節：ppをもっと出す。最後は長さがほしい。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/11 (4361.jpg)", "内容": "【合奏つづき】\n・〜小節：メロディ（Tp, Hr, Tb1st, 2nd）をバックアップするイメージ。\n・小節：和音の余韻を残してメロディにつなげる。\n・小節：ppは「トト」くらい、pの音（F）を合わせる。\n・小節：2音目（3拍目）のリード特有の和音（BDF → As C Es G）。\n・〜小節：テンポが速くなりピンチになりやすいためメトロノームで練習。\n・小節：2拍目のfに向けて音を上げる。\n・〜小節：カット（飛ぶ）。3・4拍目が全体的に走りやすい。\n・〜・〜小節：ソノーレ（響かせる）。\n・〜小節：テンポを上げる。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4364.jpg)", "内容": "【音程・発音】\n・〜小節：pのあと次の小節のpにいくのが遅くなっている、アクセントをしっかり。\n・〜小節：A高め、Eを当てる。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/18 (4367.jpg)", "内容": "【合奏】\n・8分の5拍子＋ダンス音楽。\n・前節と展開以降を別物にする（はファンファーレ、〜は雄大な景色）。\n・小節：音の余韻を忘れない（止めない）。\n・小節：4分音符はテヌート（＞）、8分音符は短く吹く。\n・〜小節：やさしいフォルテ。\n・小節：レガートからスタッカートへの移行時、ピッチを合わせる。\n・小節：休符があることをしっかり意識する。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/18 (4370.jpg)", "内容": "【合奏つづき】\n・ファンファーレには『レトロ』の発音（ダ・ディ）を活かす。\n・音を拾うのではなく「取りにいく」イメージ。フレーズを考え、もっとダイナミックに。\n・Go, Goのメロディー：下パートが聞こえてこないのでもっと出す（フロアの発音）。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4373.jpg)", "内容": "【アンサンブル】\n・全体のアンサンブルバランス、音の切り方・強弱・音色を見直す。\n・小節：拍前の8分音符で遅れない。冒頭はあっさり入る。\n・小節：テヌートの音にビブラートを意識。\n・小節：ė pの吹き方。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4376.jpg)", "内容": "【和音・響き】\n・小節：広いところで一息で吹く。Sonore（響かせて減衰させない）。\n・小節：最初のEを下げる。3小節半ffをキープし、小節でデクレッシェンド。\n・小節：Hr, Tp, TbでD-dur（ニ長調）の和音をつくる。\n・〜小節：2拍子のイメージで。\n・Go, Goのあとの「♩ ＞」：「タダン」で吹く。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/25 (4379.jpg)", "内容": "【合奏】\n・とにかく前のめりのアウフタクト。吹くところを発音で歌ってみる、ステージ表現を厚化粧する。\n・〜小節：クレッシェンド。\n・〜 ヤズウズラ：最後の8分音符にアクセントを感じさせない吹き方（全体的に等速、ゆったり）。\n・〜 ナザン：音は短め、軽く聞こえるように吹く。\n・小節：音を硬めに、HrやSaxが吹いたものを受け継ぐ。\n・〜小節：2拍で取る。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/29 (4382.jpg)", "内容": "【全体合奏】\n・小節：ビブラートをかける。\n・Go, Go（Allegro vivo con fuoco）：ぬるい音はいらない、とにかく発音をしっかり。\n・小節：feのあとはpかクレッシェンドか確認。\n・小節：デクレッシェンド、〜はp。\n・♩はしっかり音を入れる（8分休符の後2拍全音符、1ページ目）。\n・小節：バンジョーを入れる、メロディをもっと出す、最後まで減衰しすぎない。\n・小節：ピッチを合わせる。\n・Furioso：気持ちを前に。\n・小節：指と4分音符を合わせる。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "10/31 (4385.jpg)", "内容": "【発音・音程】\n・ピッチと発音。息をしっかり入れてアンブシュアを固める。\n・〜小節：♩の発音は軽やかに「シュ」を入れるイメージ。\n・最初のハイCに音と息を入れる。〜小節にかけて音楽全体を盛り上げる（上空5000mへ駆け上がるイメージ）。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/1 (4388.jpg)", "内容": "【曲想・表現】\n・小節：頭のC-dur和音はパイプオルガンのように含んで吹く。\n・〜 ヤズウズラ：コミカルで素朴、ポコポコする感じ。\n・〜 ナザン：奴隷のため息、流れる感じで苦渋を押し込まない。音の「抜き」を大切に。\n・〜小節：後ろの付点4分音符（♩.）に重みを持たせる。\n・〜小節：対話の主題×4（フルートやクラリネットを真似る）。\n・〜小節：アウフタクトを頼りに進む。\n・Go, Goの♩：きれいに上へ引っ張り上げる（草を抜く感じ）。\n・最後の5音：「ちゃんとおわり！」とわかるように前を突きつぶして吹く。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/1〜11/2 (4391.jpg)", "内容": "【合奏】\n・アルメニアの歴史（悲劇を繰り返した国）を踏まえた切なく素朴な音色で、指揮を見る。\n・小節：頭のソのテヌートはその音を保って減衰させない。\n・小節：繊細な音量。小節は和音構成と転調を意識。\n・小節：横につながるフレーズ。\n・ラスト3小節：味わいのある音で、3小節目出だしまでインテンポを保つ。\n・11/2メモ：夏コン8人ver.のカット（に入らずへ、に入らずへ飛ぶ）。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4394.jpg)", "内容": "【リズム・骨格】\n・1小節目から重要、フレーズの骨格となる動きを意識し出だしの音を大切にする。\n・〜小節：1拍目に重み、3拍目にリズムのスピード感を持たせる。\n・〜小節：リズムと音の長さを合わせる（特に裏拍）。\n・小節：Aの4分音符。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/3 (4397.jpg)", "内容": "【アンサンブル】\n・メロディを吹くパートを周り（2nd, 3rd等）が響きで支える。\n・〜小節：裏打ちは短め、表を引っ張らない。\n・小節：ぶどうのうた。\n・〜小節：リズムを崩さず、指揮者の手を見て常にカウントしながら演奏する。\n・速いメロディは拍の頂点と打点が合うように拍を取る。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/7 (4400.jpg)", "内容": "【合奏前半】\n・最初（pp）は音を入れて響かせる（土台の音）。発音する前に口の形を作る。\n・テンポキープとアウフタクトを前へ進める意識。低音部は「みんなを乗せる台車」のイメージ。\n・〜小節：音価を保ち、入った瞬間にパッと吹く。\n・〜小節：3連符の処理。\n・小節：縦（タテ）を揃える。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/7 (4403.jpg)", "内容": "【合奏後半】\n・小節：発音の準備をしてF（ファ）の音を伸ばす。\n・小節：3拍子（1・2、3・1・2…）で生きる。最初のTbのテヌートを大切に。\n・小節：音を抜く（「少し根の深い草を抜く」イメージ）。\n・主題は1回目より2回目のほうを深く、音が下がったらしっかり出す。\n・小節：最後の音を抜く。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4409.jpg)", "内容": "【推進力・発音】\n・・小節：出だしの発音と入り方。\n・〜・〜小節：それぞれ前へ進める感覚。\n・〜小節：出し方の研究。\n・〜小節：音の脱落（脱音）を緩くしない。\n・Go, Go主題：1拍目を遅くしない。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4412.jpg)", "内容": "【和声・フレーズ】\n・小節：アウフタクト（ドミナント F-A-C-Es）から1発目（トニック B-D-F）への解決（和音の安定＝「家」のような安心感）。\n・小節：明るい音で高めに吹く。\n・小節線で音を区切らず、1フレーズを1つにつなげて吹く。\n・小節：アクセント（＞）で飛び跳ねるように吹き、小節でびっくりさせる。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "11/29 (4415.jpg)", "内容": "【合奏まとめ】\n・小節：レ・ミ・ファを大切に、リズムを揃える。\n・小節：サックスが吹く部分。\n・小節：付点4分音符（♩.）を長めに保ち、減衰を防ぐ。\n・小節：前後の音で差をつける。\n・小節：ppでも本番のffにつなぐ意識、最後の音は長めに。\n・〜小節：4分音符アクセントがハーモニーを構成。は突っ込み気味に。\n・〜小節：メロディの音のコントロール。\n・〜小節：クイックな処理。\n・全体注意点：8分音符の裏拍が遅れないようにする。ははっきりと入り、は音を拾って出し、〜の低音は踏みしめつつ前に進める。ファンファーレは「鳴らす」より「響かせる」。の手前までしっかりクレッシェンドしてを頂点とし、2小節1単位で捉える。は誰がメロディかを常に意識する。"},
+      {"曲名": "アルメニアン・ダンス（パートI）", "日付": "時期不明 (4418.jpg)", "内容": "【音色・ダイナミクス】\n・小節：クレッシェンド（特に1st, 2nd）を利かせてのffへつなぐ。\n・小節：表拍のスタッカート音量を担当、硬い音（遠くで響く音）で出す。\n・小節：2拍目頭（アクセント）が頂点（①伸ばす ②抜く テヌート）。"},
+      {"曲名": "レトロ", "日付": "10/3〜10/4 (4346.jpg)", "内容": "【練習開始・意気込み】\n・人生初の課題曲、1stを担当するのでバリバリ吹く。\n・息の使い方を変えないと音が出ない。\n・小節：1拍目「タ」に対して2音目「八」を2拍。すべての音にアタックを付け、「性格が悪くて出しゃばりな人」のイメージで吹く（もわっとさせない）。\n・ハーフトーンほど音を短く。上のEsなどはポジションを頭に思い描いて練習。\n・小節：裏拍の音への息の意識。\n・小節：速くなってしまうのを防ぐため、音を分けて吹く。\n・小節：「デン！デン！」としっかりアクセント（下は「バン！」のイメージ）。"},
+      {"曲名": "レトロ", "日付": "10月上旬 (4349.jpg)", "内容": "【スライド・音色】\n・[A]〜[C]：Esの音が低めになりやすいため、スライドを2cmほど下げる。\n・[F]〜：キレがないためメトロノームで練習。色のある音を目指す。\n・〜小節：メロディを吹いた後、音が減衰してしまわないように注意。\n・[G]〜：発音をはっきり、すべてアクセント（＞）の意識で。"},
+      {"曲名": "レトロ", "日付": "10/10 (4352.jpg)", "内容": "【合奏】\n・小節：の4拍目の8分音符がの8分音符につながるよう、はっきり吹く。\n・小節：8分音符の静寂（息継ぎ）を取り、小節の1拍目は前傾姿勢で大きい音を出す。\n・短い音は長めにせず、滑らかに吹く（ふわっと終わると曲調に合わない）。\n・小節：テヌートでがっつり吹く（「パーン」または「ギャーさん」のイメージ）。\n・裏拍の音を抜かない。リズムはタンギングではっきり区切る。\n・[K]：3連符を突き抜けるように吹く。\n・小節：「ダッ」と吹く。"},
+      {"曲名": "レトロ", "日付": "10/11 (4358.jpg)", "内容": "【曲のイメージ・和音】\n・曲のイメージ：クラシカルにせず、「深夜11時のバーで話しているときに流れる音楽」のように大人っぽく演奏する。\n・[A]：音が埋もれて聞こえないため、「80年代の松田聖子みたいに派手に」演奏する。\n・[B]：大きく滑らかなフレーズとして捉え、クレッシェンドする。\n・[C]：直前の低いB♭がしっかり当たるよう息と口の形を研究。\n・[D]〜[F]：深夜のバーのイメージで、[F]からは少し抑えめに吹く。\n・小節：頭を上げ、1拍目を抜く。小節は息を吸わずに響きを味わってから次の音へ進む。\n・小節：4拍目のEsに余韻を残してフォルテ（f）にする。\n・小節：メロディ「タウラタン」、そのあとは重なっているようにデクレッシェンド。\n・小節：頭の休符を意識し、刻むリズム（スタセタタン、タカタセタン、タ〜ン）で取る。3連符は正三角形を意識。\n・和音練習：（A-Es-G）、[C]（C-G-Es-B ※B高め）、（高め）、〜（複雑な響きの調和）。"},
+      {"曲名": "レトロ", "日付": "10/18 (4367.jpg)", "内容": "【合奏】\n・押し込んでいる音型は「え」への子音を強く。\n・小節：音形をそろえ、音を落とした後もしっかり吹く。シンコペーションの伸ばす音を飲み込む。\n・後半：リズムを甘くしない。\n・小節：スライドが追いついていないため、オクターブの練習（特に2音目）。\n・長さを十分に取り、空間に音を貼り付けるイメージで吹く。\n・[C]：「デュ・ダ」で吹き、8分音符は止めるところでしっかり止める。\n・[F]：サックスソロに対して大きすぎるため、もう少し音量を落とす。\n・小節：五重号を飲み込む（1音目と2音目）。\n・小節：64で音を止めて65を追い吹く。"},
+      {"曲名": "レトロ", "日付": "10/18 (4370.jpg)", "内容": "【合奏つづき】\n・[K]：3連符をとにかく前のめりに吹く。\n・上昇系の音階は足取りが軽くなっていく感じで、[N]〜[O]にかけては上昇形を抑え、[O]からは張り切って吹く。"},
+      {"曲名": "レトロ", "日付": "10/25 (4379.jpg)", "内容": "【和音・音色】\n・小節：全音符（B-D-F-As）。\n・[A]〜：音を硬めに。トロンボーンは輪郭をつくるアタックを意識する。\n・小節の処理。\n・小節後半：3連符を突っ込む。"},
+      {"曲名": "レトロ", "日付": "10/31 (4385.jpg)", "内容": "【曲の対比】\n・『レトロ』は「おもしろさ」、『アルメニアン』は「情熱・情緒」。"},
+      {"曲名": "レトロ", "日付": "11/1 (4388.jpg)", "内容": "【和声・アウフタクト】\n・小節：最初の伸ばしている和音（B-dur, Des-dur）。\n・小節：4拍目のアウフタクトをしっかり決める。\n・長い音は最後まで音量を保つ。〜小節で音がこもらないように注意。"},
+      {"曲名": "レトロ", "日付": "11/1 (4391.jpg)", "内容": "【合奏】\n・[A]：もう少し音を出すか減衰の処理を工夫し、直前で減衰させずpのところで減衰させる。\n・小節：和音の差に注意。\n・G〜：伸ばしすぎない。\n・小節：金管へのクレッシェンド。"},
+      {"曲名": "レトロ", "日付": "時期不明 (4394.jpg)", "内容": "【雰囲気・アンサンブル】\n・発音、音の終わりの処理、走らないこと。上ずった音は低めで吹く。\n・長い音がバウンドしてしまわないように注意。\n・小節：長く低く吹き、Tpを支える。「昭和のぎゅうぎゅうした感じ」を全体で出す。\n・[D]：1・2小節目は吹くが、以降は木管に任せる。\n・[F]〜：特に最後と最後の16分音符の「ダン」を切る。\n・〜小節：しっかり押す。"},
+      {"曲名": "レトロ", "日付": "11/3 (4397.jpg)", "内容": "【リズム】\n・[外]：リズムをしっかり決める。後のほうが大きくなるように演奏する。"},
+      {"曲名": "レトロ", "日付": "11/7 (4400.jpg)", "内容": "【合奏前半】\n・[C]：拍をしっかり支える。\n・[D]：ppの発音に注意し、1音も抜けのないようにする。\n・小節：「ダンダッ！」と決める。\n・小節：吹き直しの注意。"},
+      {"曲名": "レトロ", "日付": "11/7 (4403.jpg)", "内容": "【合奏後半】\n・〜小節：頭の骨が共鳴するように、口の中を広く保つ。"},
+      {"曲名": "レトロ", "日付": "11/11 (4406.jpg)", "内容": "【合奏・世界観】\n・小節：伴奏のmp, mf, fの違いを明確につくる。アタックはずっしりと。\n・小節：音の入れ込み。\n・Sentimental〜：けだるさ（ダムさ）を表現。\n・Crossover：ごちゃまぜ感から「覚醒」へ。\n・バンドとドラムのバランスは「1：1」くらいの責任感を持つ。"},
+      {"曲名": "レトロ", "日付": "11/29 (4415.jpg)", "内容": "【合奏まとめ】\n・小節：1拍目を重く「セタッタッタッ」と吹く。\n・小節：クレッシェンドの最初をもう少し強めに入る。"},
+      {"曲名": "レトロ", "日付": "時期不明 (4418.jpg)", "内容": "【表現総括】\n・シンコペーションを1.5倍強めに強調する。\n・小節：中音域から音を抜き、低音が目立つようにする。\n・[A]〜：一度音を落とし、その後の盛り上がりを強調する。\n・小節：1・2拍目のタイミングをきっちり決める。\n・小節：前で一気に息を吐き出す。\n・小節：前から吹いているつもりで入る。\n・[E][F]：伴奏隊はずっと息を流し、ベースの弦を弾くようなニュアンスにする。\n・小節：休符の処理。〜は4拍目をベタッと吹く。\n・小節：表情が見える演奏。\n・小節：前の4拍休符の後、メロディも伴奏もユニゾン（unis.）で揃える。\n・小節：8分音符が速くならないようテンポをキープする。\n・クロスオーバー：8分音符をテンポ通りにきっちり吹く。"}
+    ];
+
+    /**
+     * =========================================================================
+     * 2. 定数・カラーパレット・アプリ状態管理
+     * =========================================================================
+     */
+    const EXCEL_FILE_PATH = './演奏覚書_曲別時系列まとめ.xlsx';
+    const STORAGE_KEY_FAVS = 'wind_band_notes_favs_v1';
+    const STORAGE_KEY_FONTSIZE = 'wind_band_notes_fontsize_v1';
+
+    // 曲ごとに自動割り当てされる落ち着いたブラス＆ホール系カラーパレット
+    const SONG_THEMES = [
+      { border: 'border-l-[#8c2f39]', badgeBg: 'bg-[#8c2f39]/10', badgeText: 'text-[#8c2f39]', dot: 'bg-[#8c2f39]' }, // バーガンディ
+      { border: 'border-l-[#1d5c63]', badgeBg: 'bg-[#1d5c63]/10', badgeText: 'text-[#1d5c63]', dot: 'bg-[#1d5c63]' }, // 深いティール
+      { border: 'border-l-[#2c497f]', badgeBg: 'bg-[#2c497f]/10', badgeText: 'text-[#2c497f]', dot: 'bg-[#2c497f]' }, // ロイヤルブルー
+      { border: 'border-l-[#2d5a43]', badgeBg: 'bg-[#2d5a43]/10', badgeText: 'text-[#2d5a43]', dot: 'bg-[#2d5a43]' }, // フォレストグリーン
+      { border: 'border-l-[#9e6224]', badgeBg: 'bg-[#9e6224]/10', badgeText: 'text-[#9e6224]', dot: 'bg-[#9e6224]' }, // アンバー
+      { border: 'border-l-[#633758]', badgeBg: 'bg-[#633758]/10', badgeText: 'text-[#633758]', dot: 'bg-[#633758]' }  // プラム
+    ];
+
+    const state = {
+      records: [],           // 正規化済みデータ配列
+      songs: [],             // 曲名リスト（出現順）
+      songThemeMap: {},      // 曲名 -> カラーテーマ
+      selectedSong: 'ALL',   // 'ALL' または 曲名
+      searchQuery: '',       // 検索文字列
+      sortOrder: 'asc',      // 'asc' (時系列順) | 'desc' (新しい順)
+      onlyFavorites: false,  // ★のみ表示フラグ
+      fontSize: 'normal',    // 'normal' | 'large'
+      favorites: new Set(),  // お気に入りIDセット
+      toastTimer: null
+    };
+
+    // DOM参照
+    const els = {
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      countSummary: document.getElementById('countSummary'),
+      songTabsContainer: document.getElementById('songTabsContainer'),
+      searchInput: document.getElementById('searchInput'),
+      clearSearchBtn: document.getElementById('clearSearchBtn'),
+      sortToggleBtn: document.getElementById('sortToggleBtn'),
+      sortLabel: document.getElementById('sortLabel'),
+      favFilterBtn: document.getElementById('favFilterBtn'),
+      favFilterStar: document.getElementById('favFilterStar'),
+      favCountBadge: document.getElementById('favCountBadge'),
+      fontSizeToggleBtn: document.getElementById('fontSizeToggleBtn'),
+      fontSizeLabel: document.getElementById('fontSizeLabel'),
+      cardsContainer: document.getElementById('cardsContainer'),
+      emptyState: document.getElementById('emptyState'),
+      resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+      uploadExcelBtn: document.getElementById('uploadExcelBtn'),
+      excelFileInput: document.getElementById('excelFileInput'),
+      backToTopBtn: document.getElementById('backToTopBtn'),
+      toastContainer: document.getElementById('toastContainer'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    /**
+     * =========================================================================
+     * 3. ユーティリティ関数（エスケープ・ID生成・トースト・設定保存）
+     * =========================================================================
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // Excel追記で行が増えてもお気に入り状態がズレにくい安定IDを生成
+    function generateStableId(song, date, content) {
+      const base = `${song}__${date}__${content.slice(0, 32)}`;
+      let hash = 0;
+      for (let i = 0; i < base.length; i++) {
+        hash = ((hash << 5) - hash) + base.charCodeAt(i);
+        hash |= 0;
+      }
+      return `note_${Math.abs(hash).toString(36)}`;
+    }
+
+    function showToast(message) {
+      els.toastMessage.textContent = message;
+      els.toastContainer.classList.remove('opacity-0', 'pointer-events-none');
+      els.toastContainer.classList.add('opacity-100');
+      if (state.toastTimer) clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => {
+        els.toastContainer.classList.remove('opacity-100');
+        els.toastContainer.classList.add('opacity-0', 'pointer-events-none');
+      }, 2800);
+    }
+
+    function loadPreferences() {
+      try {
+        const savedFavs = localStorage.getItem(STORAGE_KEY_FAVS);
+        if (savedFavs) {
+          const parsed = JSON.parse(savedFavs);
+          if (Array.isArray(parsed)) state.favorites = new Set(parsed);
+        }
+        const savedFont = localStorage.getItem(STORAGE_KEY_FONTSIZE);
+        if (savedFont === 'large' || savedFont === 'normal') {
+          state.fontSize = savedFont;
+        }
+      } catch (e) {
+        console.warn('設定の読み込みに失敗しました:', e);
+      }
+    }
+
+    function saveFavorites() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FAVS, JSON.stringify([...state.favorites]));
+      } catch (e) {
+        console.warn('お気に入りの保存に失敗しました:', e);
+      }
+    }
+
+    function saveFontSize() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FONTSIZE, state.fontSize);
+      } catch (e) {
+        console.warn('文字サイズ設定の保存に失敗しました:', e);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. Excelパース＆データ正規化処理
+     * =========================================================================
+     */
+    function normalizeRawRows(rawRows) {
+      const normalized = [];
+      const seenIds = new Map();
+
+      rawRows.forEach((row, index) => {
+        // 列名の前後空白揺れを吸収
+        const cleanRow = {};
+        Object.keys(row || {}).forEach(k => {
+          cleanRow[k.trim()] = row[k];
+        });
+
+        const song = String(cleanRow['曲名'] ?? '').trim();
+        const date = String(cleanRow['日付'] ?? '').trim();
+        const content = String(cleanRow['内容'] ?? '').replace(/\r\n/g, '\n').trim();
+
+        // すべて空の行はスキップ
+        if (!song && !date && !content) return;
+
+        const finalSong = song || 'その他のメモ';
+        const finalDate = date || '日付なし';
+
+        // 同一内容が万一重複してもユニークIDを保証
+        let id = generateStableId(finalSong, finalDate, content);
+        const dupCount = seenIds.get(id) || 0;
+        seenIds.set(id, dupCount + 1);
+        if (dupCount > 0) id = `${id}_${dupCount}`;
+
+        normalized.push({
+          id,
+          originalIndex: index,
+          song: finalSong,
+          date: finalDate,
+          content
+        });
+      });
+
+      return normalized;
+    }
+
+    function parseWorkbookToRows(workbook) {
+      if (!workbook || !workbook.SheetNames || workbook.SheetNames.length === 0) {
+        throw new Error('シートが見つかりません');
+      }
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+      // raw: false にすることでExcelの日付セルも表示文字列として安全に取得
+      return XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false });
+    }
+
+    function setDataset(rawRows, statusLabel, dotColorClass) {
+      state.records = normalizeRawRows(rawRows);
+
+      // 曲名リストとカラーテーマを動的割り当て
+      const songList = [];
+      state.songThemeMap = {};
+      state.records.forEach(item => {
+        if (!state.songThemeMap[item.song]) {
+          const colorIdx = songList.length % SONG_THEMES.length;
+          state.songThemeMap[item.song] = SONG_THEMES[colorIdx];
+          songList.push(item.song);
+        }
+      });
+      state.songs = songList;
+
+      // 選択中の曲が新しいデータに無ければ「すべて」に戻す
+      if (state.selectedSong !== 'ALL' && !state.songThemeMap[state.selectedSong]) {
+        state.selectedSong = 'ALL';
+      }
+
+      // ステータスバー更新
+      els.statusText.textContent = statusLabel;
+      els.statusDot.className = `w-2 h-2 rounded-full shrink-0 ${dotColorClass}`;
+
+      renderAll();
+    }
+
+    // 起動時：同階層のExcelファイルを自動fetch（失敗時は内蔵データへフォールバック）
+    async function initDataLoad() {
+      try {
+        if (typeof XLSX === 'undefined') {
+          throw new Error('SheetJSが読み込まれていません');
+        }
+        const url = `${EXCEL_FILE_PATH}?t=${Date.now()}`;
+        const response = await fetch(url, { cache: 'no-store' });
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        const arrayBuffer = await response.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+        const rows = parseWorkbookToRows(workbook);
+        if (!rows || rows.length === 0) {
+          throw new Error('Excelにデータ行がありません');
+        }
+        setDataset(rows, `Excel自動読込（演奏覚書_曲別時系列まとめ.xlsx）`, 'bg-emerald-500');
+      } catch (err) {
+        console.info('Excel自動読込をスキップし、内蔵データを使用します:', err.message);
+        setDataset(FALLBACK_DATA, '内蔵データ表示中（GitHub公開時にExcelを自動読込します）', 'bg-brass');
+      }
+    }
+
+    // 手元Excelのプレビュー読込ハンドラ
+    function handleLocalExcelUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const rows = parseWorkbookToRows(workbook);
+          if (!rows || rows.length === 0) {
+            showToast('Excelからデータを読み込めませんでした（列名：曲名・日付・内容）');
+            return;
+          }
+          setDataset(rows, `手元Excelプレビュー（${file.name}）`, 'bg-sky-500');
+          showToast(`「${file.name}」を読み込みました（全${state.records.length}件）`);
+        } catch (err) {
+          console.error(err);
+          showToast('Excelファイルの解析に失敗しました');
+        } finally {
+          // 同じファイルを再選択できるようリセット
+          els.excelFileInput.value = '';
+        }
+      };
+      reader.onerror = () => {
+        showToast('ファイルの読み込み中にエラーが発生しました');
+        els.excelFileInput.value = '';
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /**
+     * =========================================================================
+     * 5. スマート整形（日付分離・見出し抽出・音楽記号装飾・安全な検索ハイライト）
+     * =========================================================================
+     */
+
+    // 日付文字列「9/17 (4336.jpg)」をメイン日付とカッコ内サブタグに分離
+    function parseDateField(dateStr) {
+      const match = dateStr.match(/^(.+?)\s*[（(]([^）)]+)[）)]\s*$/);
+      if (match) {
+        return { main: match[1].trim(), sub: match[2].trim() };
+      }
+      return { main: dateStr, sub: '' };
+    }
+
+    // 内容テキストから1行目の【見出し】と箇条書きリストを抽出
+    function parseContentLines(contentStr) {
+      const rawLines = contentStr.split('\n').map(l => l.trim()).filter(Boolean);
+      let heading = '';
+      let bodyLines = rawLines;
+
+      if (rawLines.length > 0 && /^【.+】/.test(rawLines[0])) {
+        heading = rawLines[0].replace(/^【/, '').replace(/】$/, '').trim();
+        bodyLines = rawLines.slice(1);
+      }
+
+      // 先頭の「・」や「・・」を取り除く
+      const items = bodyLines.map(line => line.replace(/^[・•●\-\s]+/, '').trim()).filter(Boolean);
+      return { heading, items };
+    }
+
+    // プレーンテキストに対して検索キーワードのハイライトのみを安全に適用
+    function applySearchHighlight(plainText, terms) {
+      if (!terms || terms.length === 0) {
+        return escapeHtml(plainText);
+      }
+      const pattern = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
+      const parts = plainText.split(pattern);
+      return parts.map((part, idx) => {
+        // splitのキャプチャグループは奇数インデックスにマッチ結果が入る
+        if (idx % 2 === 1) {
+          return `<mark class="bg-brassLight/75 text-navy font-semibold px-0.5 rounded-sm">${escapeHtml(part)}</mark>`;
+        }
+        return escapeHtml(part);
+      }).join('');
+    }
+
+    /**
+     * 本文テキストを「練習番号」「強弱記号」「音符記号」「通常テキスト」にトークン化し、
+     * HTMLタグと検索ハイライトが絶対に競合しないようにレンダリングする。
+     */
+    function formatMusicalText(text, searchTerms) {
+      // 優先順位付きトークン正規表現：
+      // 1) 練習番号: [A], [B], [外] など
+      // 2) 音符記号: ♩. / ♩ / ♪ / ♫ / ♬
+      // 3) 強弱記号: pp, ff, mp, mf, fp, sfz, または単独の p / f（英字の途中を誤爆させない境界条件）
+      const tokenRegex = /(\[[A-Za-z0-9外]+\])|(♩\.?|♪|♫|♬)|((?<![A-Za-z0-9])(?:ppp|fff|pp|ff|mp|mf|sfz|fp|[pf])(?![A-Za-z0-9]))/g;
+
+      let result = '';
+      let lastIndex = 0;
+      let match;
+
+      while ((match = tokenRegex.exec(text)) !== null) {
+        // マッチ前の通常テキスト
+        if (match.index > lastIndex) {
+          const plainSegment = text.slice(lastIndex, match.index);
+          result += applySearchHighlight(plainSegment, searchTerms);
+        }
+
+        const [fullMatch, rehearsalMark, noteSymbol, dynamicMark] = match;
+        const highlightedInner = applySearchHighlight(fullMatch, searchTerms);
+
+        if (rehearsalMark) {
+          // 練習番号バッジ [A], [B] 等
+          result += `<span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded-md bg-navy text-brassLight font-bold text-[0.85em] leading-none tracking-wide align-baseline shadow-sm">${highlightedInner}</span>`;
+        } else if (noteSymbol) {
+          // 音符記号
+          result += `<span class="inline-block text-burgundy font-bold mx-0.5">${highlightedInner}</span>`;
+        } else if (dynamicMark) {
+          // 強弱記号（楽譜風の斜体セリフ体）
+          result += `<span class="inline-flex items-center px-1 py-0.5 mx-0.5 rounded bg-brass/20 text-burgundy font-serif italic font-bold text-[0.95em] leading-none">${highlightedInner}</span>`;
+        }
+
+        lastIndex = tokenRegex.lastIndex;
+      }
+
+      // 残りの通常テキスト
+      if (lastIndex < text.length) {
+        result += applySearchHighlight(text.slice(lastIndex), searchTerms);
+      }
+
+      return result;
+    }
+
+    /**
+     * =========================================================================
+     * 6. フィルタリング＆レンダリング処理
+     * =========================================================================
+     */
+    function getSearchTerms() {
+      return state.searchQuery
+        .trim()
+        .split(/[\s\u3000]+/)
+        .filter(Boolean);
+    }
+
+    function getFilteredRecords() {
+      const terms = getSearchTerms().map(t => t.toLowerCase());
+
+      let list = state.records.filter(item => {
+        if (state.selectedSong !== 'ALL' && item.song !== state.selectedSong) {
+          return false;
+        }
+        if (state.onlyFavorites && !state.favorites.has(item.id)) {
+          return false;
+        }
+        if (terms.length > 0) {
+          const haystack = `${item.song} ${item.date} ${item.content}`.toLowerCase();
+          return terms.every(term => haystack.includes(term));
+        }
+        return true;
+      });
+
+      // 並び順の適用
+      if (state.sortOrder === 'desc') {
+        list = [...list].reverse();
+      }
+
+      return list;
+    }
+
+    // 曲別ピル型タブの描画
+    function renderSongTabs() {
+      const totalCount = state.records.length;
+      const countsBySong = {};
+      state.records.forEach(r => {
+        countsBySong[r.song] = (countsBySong[r.song] || 0) + 1;
+      });
+
+      const tabs = [
+        { key: 'ALL', label: 'すべて', count: totalCount, dotClass: 'bg-brass' },
+        ...state.songs.map(song => ({
+          key: song,
+          label: song,
+          count: countsBySong[song] || 0,
+          dotClass: state.songThemeMap[song].dot
+        }))
+      ];
+
+      els.songTabsContainer.innerHTML = tabs.map(tab => {
+        const isActive = state.selectedSong === tab.key;
+        const activeClasses = isActive
+          ? 'bg-navy text-white border-navy shadow-md'
+          : 'bg-white text-ink border-brass/30 hover:border-brass hover:bg-paperDark/50';
+        const badgeClasses = isActive
+          ? 'bg-brass text-navy'
+          : 'bg-paperDark text-inkMuted';
+
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${isActive}"
+            data-song-key="${escapeHtml(tab.key)}"
+            class="song-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs sm:text-sm font-medium whitespace-nowrap transition active:scale-95 shrink-0 ${activeClasses}"
+          >
+            <span class="w-2 h-2 rounded-full ${isActive ? 'bg-brassLight' : tab.dotClass}"></span>
+            <span>${escapeHtml(tab.label)}</span>
+            <span class="px-1.5 py-0.5 rounded-full text-[11px] font-bold leading-none ${badgeClasses}">${tab.count}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // コントロールボタンの表示同期
+    function renderControlsState() {
+      // 検索クリアボタン
+      els.clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+
+      // 並び順
+      els.sortLabel.textContent = state.sortOrder === 'asc' ? '時系列順' : '新しい順';
+
+      // お気に入りフィルター
+      const validFavCount = state.records.filter(r => state.favorites.has(r.id)).length;
+      els.favCountBadge.textContent = validFavCount;
+      els.favFilterBtn.setAttribute('aria-pressed', String(state.onlyFavorites));
+      if (state.onlyFavorites) {
+        els.favFilterBtn.classList.add('bg-navy', 'text-white', 'border-navy');
+        els.favFilterBtn.classList.remove('bg-white', 'text-navy', 'border-brass/35');
+        els.favFilterStar.textContent = '★';
+        els.favCountBadge.classList.add('bg-brass', 'text-navy');
+        els.favCountBadge.classList.remove('bg-paperDark', 'text-inkMuted');
+      } else {
+        els.favFilterBtn.classList.remove('bg-navy', 'text-white', 'border-navy');
+        els.favFilterBtn.classList.add('bg-white', 'text-navy', 'border-brass/35');
+        els.favFilterStar.textContent = '☆';
+        els.favCountBadge.classList.remove('bg-brass', 'text-navy');
+        els.favCountBadge.classList.add('bg-paperDark', 'text-inkMuted');
+      }
+
+      // 文字サイズ
+      els.fontSizeLabel.textContent = state.fontSize === 'large' ? '大' : '標準';
+      if (state.fontSize === 'large') {
+        els.fontSizeToggleBtn.classList.add('bg-brass/20', 'border-brass');
+        els.fontSizeToggleBtn.classList.remove('bg-white');
+      } else {
+        els.fontSizeToggleBtn.classList.remove('bg-brass/20', 'border-brass');
+        els.fontSizeToggleBtn.classList.add('bg-white');
+      }
+    }
+
+    // カード一覧の描画
+    function renderCards() {
+      const filtered = getFilteredRecords();
+      const searchTerms = getSearchTerms();
+
+      els.countSummary.textContent = `表示：${filtered.length} / ${state.records.length} 件`;
+
+      if (filtered.length === 0) {
+        els.cardsContainer.innerHTML = '';
+        els.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      els.emptyState.classList.add('hidden');
+
+      const isLarge = state.fontSize === 'large';
+      const titleSizeClass = isLarge ? 'text-lg sm:text-xl' : 'text-base sm:text-lg';
+      const bodySizeClass = isLarge ? 'text-base sm:text-lg leading-8' : 'text-sm sm:text-[15px] leading-relaxed';
+
+      els.cardsContainer.innerHTML = filtered.map(item => {
+        const theme = state.songThemeMap[item.song] || SONG_THEMES[0];
+        const isFav = state.favorites.has(item.id);
+        const { main: dateMain, sub: dateSub } = parseDateField(item.date);
+        const { heading, items } = parseContentLines(item.content);
+
+        const songHtml = applySearchHighlight(item.song, searchTerms);
+        const dateMainHtml = applySearchHighlight(dateMain, searchTerms);
+        const dateSubHtml = dateSub ? applySearchHighlight(dateSub, searchTerms) : '';
+
+        const headingHtml = heading
+          ? `
+            <h2 class="font-serif font-bold text-navy ${titleSizeClass} pl-3 border-l-4 border-brass mb-3 tracking-wide">
+              ${applySearchHighlight(heading, searchTerms)}
+            </h2>
+          `
+          : '';
+
+        const listHtml = items.length > 0
+          ? `
+            <ul class="space-y-2 ${bodySizeClass} text-ink">
+              ${items.map(line => `
+                <li class="flex items-start gap-2.5">
+                  <span class="text-brassDark font-serif mt-0.5 select-none shrink-0" aria-hidden="true">♪</span>
+                  <span class="flex-1 break-words">${formatMusicalText(line, searchTerms)}</span>
+                </li>
+              `).join('')}
+            </ul>
+          `
+          : '';
+
+        return `
+          <article class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-brass/20 border-l-4 ${theme.border} overflow-hidden">
+            <div class="p-4 sm:p-5">
+              <!-- カード上部メタ情報：曲名タグ・日付バッジ・お気に入り★ -->
+              <div class="flex items-start justify-between gap-3 mb-3.5 pb-2.5 border-b border-paperDark">
+                <div class="flex flex-wrap items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold ${theme.badgeBg} ${theme.badgeText}">
+                    <span class="w-1.5 h-1.5 rounded-full ${theme.dot}"></span>
+                    <span>${songHtml}</span>
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-paperDark text-navy text-xs font-bold tracking-wide">
+                    ${dateMainHtml}
+                  </span>
+                  ${dateSub ? `
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-paper text-inkMuted/80 border border-brass/20 text-[11px]">
+                      ${dateSubHtml}
+                    </span>
+                  ` : ''}
+                </div>
+
+                <button
+                  type="button"
+                  data-fav-id="${escapeHtml(item.id)}"
+                  aria-label="${isFav ? 'お気に入りを解除' : 'お気に入りに登録'}"
+                  aria-pressed="${isFav}"
+                  class="fav-toggle-btn w-9 h-9 -mt-1 -mr-1 rounded-full flex items-center justify-center text-xl transition active:scale-90 shrink-0 ${
+                    isFav
+                      ? 'text-brass bg-brass/10 hover:bg-brass/20'
+                      : 'text-inkMuted/40 hover:text-brass hover:bg-paperDark'
+                  }"
+                  title="${isFav ? 'ピン留めを解除' : '大事なメモをピン留め'}"
+                >
+                  ${isFav ? '★' : '☆'}
+                </button>
+              </div>
+
+              <!-- 見出し（【〇〇】） -->
+              ${headingHtml}
+
+              <!-- 箇条書き本文 -->
+              ${listHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderSongTabs();
+      renderControlsState();
+      renderCards();
+    }
+
+    /**
+     * =========================================================================
+     * 7. イベントリスナー登録
+     * =========================================================================
+     */
+    function bindEvents() {
+      // 曲別タブクリック（イベント委譲）
+      els.songTabsContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('.song-tab-btn');
+        if (!btn) return;
+        state.selectedSong = btn.dataset.songKey;
+        renderSongTabs();
+        renderCards();
+      });
+
+      // リアルタイム検索
+      els.searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderControlsState();
+        renderCards();
+      });
+
+      // 検索クリア
+      els.clearSearchBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        els.searchInput.value = '';
+        els.searchInput.focus();
+        renderControlsState();
+        renderCards();
+      });
+
+      // 並び順切り替え
+      els.sortToggleBtn.addEventListener('click', () => {
+        state.sortOrder = state.sortOrder === 'asc' ? 'desc' : 'asc';
+        renderControlsState();
+        renderCards();
+      });
+
+      // ★のみフィルター
+      els.favFilterBtn.addEventListener('click', () => {
+        state.onlyFavorites = !state.onlyFavorites;
+        renderControlsState();
+        renderCards();
+      });
+
+      // 文字サイズ切り替え
+      els.fontSizeToggleBtn.addEventListener('click', () => {
+        state.fontSize = state.fontSize === 'normal' ? 'large' : 'normal';
+        saveFontSize();
+        renderControlsState();
+        renderCards();
+        showToast(state.fontSize === 'large' ? '文字サイズを「大」にしました（譜面台モード）' : '文字サイズを「標準」に戻しました');
+      });
+
+      // カードのお気に入り★トグル（イベント委譲）
+      els.cardsContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('.fav-toggle-btn');
+        if (!btn) return;
+        const id = btn.dataset.favId;
+        if (state.favorites.has(id)) {
+          state.favorites.delete(id);
+          showToast('お気に入りから外しました');
+        } else {
+          state.favorites.add(id);
+          showToast('お気に入りにピン留めしました ★');
+        }
+        saveFavorites();
+        renderControlsState();
+        renderCards();
+      });
+
+      // フィルター全リセット
+      els.resetFiltersBtn.addEventListener('click', () => {
+        state.selectedSong = 'ALL';
+        state.searchQuery = '';
+        state.onlyFavorites = false;
+        els.searchInput.value = '';
+        renderAll();
+      });
+
+      // Excelテスト読込ボタン
+      els.uploadExcelBtn.addEventListener('click', () => {
+        els.excelFileInput.click();
+      });
+      els.excelFileInput.addEventListener('change', handleLocalExcelUpload);
+
+      // スクロール時のトップへ戻るボタン制御
+      window.addEventListener('scroll', () => {
+        const show = window.scrollY > 320;
+        els.backToTopBtn.classList.toggle('opacity-0', !show);
+        els.backToTopBtn.classList.toggle('pointer-events-none', !show);
+        els.backToTopBtn.classList.toggle('translate-y-3', !show);
+        els.backToTopBtn.classList.toggle('opacity-100', show);
+        els.backToTopBtn.classList.toggle('translate-y-0', show);
+      }, { passive: true });
+
+      els.backToTopBtn.addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 8. アプリ初期化
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreferences();
+      bindEvents();
+      initDataLoad();
+    });
+  </script>
+</body>
+</html>
